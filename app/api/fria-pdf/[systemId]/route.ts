@@ -23,10 +23,10 @@ export async function GET(
   }
 
   const [contextRes, scenariosRes, mitigationsRes, deploymentRes, stakeholdersRes] = await Promise.all([
-    supabase.from('fria_context').select('*').eq('system_id', systemId).single(),
+    supabase.from('fria_context').select('*').eq('system_id', systemId).maybeSingle(),
     supabase.from('fria_scenarios').select('*').eq('system_id', systemId).order('scenario_number').order('created_at'),
     supabase.from('fria_mitigations').select('*').eq('system_id', systemId).order('created_at'),
-    supabase.from('fria_deployment').select('*').eq('system_id', systemId).single(),
+    supabase.from('fria_deployment').select('*').eq('system_id', systemId).maybeSingle(),
     supabase.from('fria_stakeholders').select('*').eq('system_id', systemId).order('created_at'),
   ])
 

@@ -12,6 +12,8 @@ interface Props {
   pct: number
   markdown: string
   systemId: string
+  versionId?: string
+  versionNumber?: number
 }
 
 const MATURITY_CONFIG: Record<string, { label: string; color: string; bg: string; border: string }> = {
@@ -69,7 +71,8 @@ function markdownToHtml(md: string): string {
 
 export default function DossierPreview({
   systemName, maturityScore, riskTier, riskArticle,
-  checkedControls, totalControls, pct, markdown, systemId
+  checkedControls, totalControls, pct, markdown, systemId,
+  versionId,
 }: Props) {
   const [copied, setCopied] = useState(false)
   const [activeTab, setActiveTab] = useState<'preview' | 'markdown'>('preview')
@@ -94,7 +97,10 @@ export default function DossierPreview({
   }
 
   function printPdf() {
-    window.open(`/api/dossier-pdf/${systemId}`, '_blank')
+    const url = versionId
+      ? `/api/dossier-pdf/${systemId}?versionId=${versionId}`
+      : `/api/dossier-pdf/${systemId}`
+    window.open(url, '_blank')
   }
 
   return (

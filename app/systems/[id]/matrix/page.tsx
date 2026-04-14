@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { supabase } from '@/lib/db/supabase'
+import { loadSystem } from '@/lib/versioning'
 import { UNIVERSAL_RISKS, DIVERGENT_CONTROLS, ARTIFACT_REUSE_MAPPINGS } from '@/lib/data/overlap-matrix'
 
 const J_LABELS: Record<string, string> = { eu: 'EU', us: 'US', cn: 'CN' }
@@ -16,22 +16,23 @@ const J_DOT: Record<string, string> = {
 }
 
 export default async function MatrixPage({ params }: { params: { id: string } }) {
-  const { data: system } = await supabase
-    .from('systems')
-    .select('name, jurisdictions')
-    .eq('id', params.id)
-    .single()
+  let systemData: Awaited<ReturnType<typeof loadSystem>> | null = null
+  try {
+    systemData = await loadSystem(params.id)
+  } catch {
+    notFound()
+  }
+  if (!systemData) notFound()
 
-  if (!system) notFound()
-
-  const jurisdictions = (system.jurisdictions as string[]) ?? ['eu']
+  const sys = systemData.snapshot.system
+  const jurisdictions = sys.jurisdictions ?? ['eu']
 
   return (
     <div className="min-h-screen flex flex-col">
       <nav className="border-b border-gray-800 px-6 py-4 flex items-center gap-4">
         <Link href="/" className="text-gray-400 hover:text-white transition-colors text-sm">COMPASS OS</Link>
         <span className="text-gray-700">/</span>
-        <Link href={`/systems/${params.id}`} className="text-gray-400 hover:text-white transition-colors text-sm truncate">{system.name}</Link>
+        <Link href={`/systems/${params.id}`} className="text-gray-400 hover:text-white transition-colors text-sm truncate">{sys.name}</Link>
         <span className="text-gray-700">/</span>
         <span className="text-sm text-white">Jurisdiction Matrix</span>
       </nav>
@@ -67,7 +68,6 @@ export default async function MatrixPage({ params }: { params: { id: string } })
           </div>
 
           <div className="rounded-xl border border-gray-800 overflow-hidden">
-            {/* Table header */}
             <div className="grid bg-gray-900 border-b border-gray-800 px-4 py-2.5 text-xs font-medium text-gray-500 uppercase tracking-wide"
               style={{ gridTemplateColumns: '1fr 1fr 1fr 1fr' }}>
               <span>Control</span>
@@ -136,9 +136,7 @@ export default async function MatrixPage({ params }: { params: { id: string } })
                           <div
                             key={j}
                             className={`w-8 h-8 rounded-lg border flex items-center justify-center text-xs font-bold ${
-                              applies
-                                ? J_COLORS[j]
-                                : 'border-gray-800 text-gray-700'
+                              applies ? J_COLORS[j] : 'border-gray-800 text-gray-700'
                             }`}
                           >
                             {J_LABELS[j]}
@@ -181,7 +179,7 @@ export default async function MatrixPage({ params }: { params: { id: string } })
           </div>
         </section>
 
-        {/* HCD summary for selected jurisdictions */}
+        {/* HCD summary */}
         {jurisdictions.length > 1 && (
           <section>
             <div className="bg-gray-900 border border-indigo-500/20 rounded-xl p-5">

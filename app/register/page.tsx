@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { registerSystem } from '@/actions/systems'
+import { loadDemoSystem } from '@/actions/demo'
+import { SEED_SYSTEMS } from '@/lib/data/seed-systems'
 
 const SECTORS = [
   'Banking & Finance (BFSI)',
@@ -78,7 +80,19 @@ export default function RegisterPage() {
   const router = useRouter()
   const [step, setStep] = useState(0)
   const [loading, setLoading] = useState(false)
+  const [demoLoading, setDemoLoading] = useState<string | null>(null)
   const [error, setError] = useState('')
+
+  async function handleLoadDemo(seedId: string) {
+    setDemoLoading(seedId)
+    try {
+      const id = await loadDemoSystem(seedId)
+      router.push(`/systems/${id}`)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load demo system')
+      setDemoLoading(null)
+    }
+  }
 
   const [form, setForm] = useState<FormData>({
     name: '',
@@ -139,7 +153,7 @@ export default function RegisterPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <nav className="border-b border-gray-800 px-6 py-4 flex items-center gap-4">
-        <Link href="/" className="text-gray-400 hover:text-white transition-colors text-sm">
+        <Link href="/systems" className="text-gray-400 hover:text-white transition-colors text-sm">
           ← COMPASS OS
         </Link>
         <span className="text-gray-700">/</span>
@@ -148,6 +162,33 @@ export default function RegisterPage() {
 
       <main className="flex-1 flex flex-col items-center justify-center px-4 py-12">
         <div className="w-full max-w-xl">
+          {/* Demo system loader */}
+          <div className="mb-6 p-4 bg-gray-900 border border-gray-700 rounded-xl">
+            <div className="flex items-center gap-2 mb-3">
+              <span className="text-xs font-medium text-gray-400 uppercase tracking-wide">Load demo system</span>
+              <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">dev mode</span>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2">
+              {SEED_SYSTEMS.map(seed => (
+                <button
+                  key={seed.id}
+                  onClick={() => handleLoadDemo(seed.id)}
+                  disabled={demoLoading !== null}
+                  className="flex-1 text-left px-3 py-2.5 bg-gray-800 hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed border border-gray-700 rounded-lg transition-colors"
+                >
+                  {demoLoading === seed.id ? (
+                    <span className="text-xs text-gray-400">Loading...</span>
+                  ) : (
+                    <>
+                      <div className="text-sm font-medium text-white">{seed.label}</div>
+                      <div className="text-xs text-gray-400 mt-0.5">{seed.description}</div>
+                    </>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* Step indicator */}
           <div className="flex items-center gap-2 mb-8">
             {STEPS.map((s, i) => (

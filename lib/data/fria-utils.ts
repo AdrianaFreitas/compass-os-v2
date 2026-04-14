@@ -34,6 +34,60 @@ export const LEVEL_OPTIONS = [
   { value: 'critical', label: 'Critical' },
 ]
 
+export const RESIDUAL_RISK_OPTIONS = [
+  { value: 'eliminated', label: 'Eliminated', description: 'Mitigation fully removes the risk' },
+  { value: 'low', label: 'Low', description: 'Minimal residual risk remains' },
+  { value: 'medium', label: 'Medium', description: 'Moderate residual risk remains — continued monitoring required' },
+  { value: 'high', label: 'High', description: 'Significant residual risk remains — consider additional measures' },
+]
+
+export const MONITORING_FREQUENCY_OPTIONS = [
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'quarterly', label: 'Quarterly' },
+  { value: 'annually', label: 'Annually' },
+  { value: 'significant_change', label: 'After each significant change' },
+]
+
+export const MONITORING_MEASURE_FREQUENCY_OPTIONS = [
+  { value: 'continuous', label: 'Continuous' },
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'quarterly', label: 'Quarterly' },
+  { value: 'semi_annually', label: 'Semi-annually' },
+  { value: 'annually', label: 'Annually' },
+  { value: 'significant_change', label: 'After each significant change' },
+]
+
+export const GOVERNANCE_FREQUENCY_OPTIONS = [
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'quarterly', label: 'Quarterly' },
+  { value: 'semi_annually', label: 'Semi-annually' },
+  { value: 'annually', label: 'Annually' },
+]
+
+export const FRIA_REVIEW_CYCLE_OPTIONS = [
+  { value: 'three_months', label: 'Every 3 months' },
+  { value: 'six_months', label: 'Every 6 months' },
+  { value: 'annually', label: 'Annually' },
+  { value: 'significant_change', label: 'After each significant change' },
+]
+
+export const RESIDUAL_RISK_OVERALL_OPTIONS = [
+  { value: 'low', label: 'Low — acceptable and manageable' },
+  { value: 'medium', label: 'Medium — acceptable with conditions' },
+  { value: 'high', label: 'High — requires additional mitigation' },
+  { value: 'not_assessed', label: 'Not yet assessed' },
+]
+
+export interface MonitoringMeasure {
+  area: string
+  what_monitored: string
+  method: string
+  frequency: string
+  responsible_roles: string
+  trigger_for_action: string
+  actions: string
+}
+
 export const MITIGATION_TYPES = [
   { value: 'organisational', label: 'Organisational', description: 'Policy, process, or governance change' },
   { value: 'technical', label: 'Technical', description: 'Code, model, or infrastructure change' },
@@ -70,13 +124,13 @@ export const SCENARIO_LABEL_OPTIONS = [
 ]
 
 export const STAKEHOLDER_CATEGORIES = [
-  { value: 'deployer', label: 'Deployer', description: 'Organisation deploying the system' },
-  { value: 'affected_person', label: 'Affected person', description: 'Natural person subject to the AI system' },
-  { value: 'civil_society', label: 'Civil society', description: 'NGOs, advocacy groups, community organisations' },
-  { value: 'regulator', label: 'Regulator', description: 'Competent authority or supervisory body' },
-  { value: 'dpa', label: 'Data protection authority', description: 'National DPA or supervisory authority' },
-  { value: 'employee_rep', label: 'Employee representative', description: 'Works council, trade union, or equivalent' },
-  { value: 'expert', label: 'Independent expert', description: 'External specialist (legal, technical, ethics)' },
+  { value: 'affected_persons', label: 'Affected persons', description: 'Individuals directly impacted by the system' },
+  { value: 'deployer_operator', label: 'Deployer / operator', description: 'Organisation using the system' },
+  { value: 'public_authority', label: 'Public authorities / regulators', description: 'Supervisory or sectoral authorities' },
+  { value: 'dpa', label: 'Data protection authority (DPA)', description: 'Specifically for Art. 7 and Art. 8 risks' },
+  { value: 'civil_society', label: 'Civil society / NGOs', description: 'Representing vulnerable or impacted groups' },
+  { value: 'expert', label: 'Independent experts', description: 'Academic, technical, or ethics experts' },
+  { value: 'employee_rep', label: 'Employee representatives', description: 'Where workers are impacted by the system' },
 ]
 
 export const DEPLOYMENT_RECOMMENDATIONS = [
@@ -180,6 +234,8 @@ export interface FRIAContext {
   assessor_name: string
   assessment_date: string
   review_date: string
+  fria_team_composition?: string | null
+  stakeholder_selection_methodology?: string | null
 }
 
 export interface FRIAScenario {
@@ -214,6 +270,8 @@ export interface FRIAMitigation {
   deadline: string
   status: string
   verification_method: string
+  residual_risk?: string | null
+  effectiveness_justification?: string | null
 }
 
 export interface FRIADeployment {
@@ -225,6 +283,24 @@ export interface FRIADeployment {
   approved_by: string
   approval_date: string
   next_review_date: string
+  // Phase 3 complaint mechanism
+  complaint_channel?: string | null
+  complaint_escalation?: string | null
+  complaint_tracking?: string | null
+  // Phase 3 ongoing monitoring (simple)
+  monitoring_what?: string | null
+  monitoring_frequency?: string | null
+  monitoring_triggers?: string | null
+  // Phase 4 structured monitoring
+  monitoring_measures?: MonitoringMeasure[] | null
+  governance_committee?: string | null
+  governance_frequency?: string | null
+  fria_review_cycle?: string | null
+  fria_review_triggers?: string | null
+  residual_risk_overall?: string | null
+  residual_risk_justification?: string | null
+  methodology_notes?: string | null
+  methodology_limitations?: string | null
 }
 
 export interface FRIAStakeholder {
@@ -236,4 +312,6 @@ export interface FRIAStakeholder {
   role_description: string
   consultation_date: string
   feedback_summary: string
+  input_incorporated?: string | null
+  dissent_notes?: string | null
 }

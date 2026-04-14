@@ -1,17 +1,20 @@
 import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
+import { loadSystem } from '@/lib/versioning'
 import { supabase } from '@/lib/db/supabase'
 import { FriaClient } from './FriaClient'
 
 export default async function FRIAPage({ params }: { params: { id: string } }) {
-  const { data: system } = await supabase
-    .from('systems')
-    .select('id, name, fria_opted_in, risk_tier, sector')
-    .eq('id', params.id)
-    .single()
+  let systemData: Awaited<ReturnType<typeof loadSystem>> | null = null
+  try {
+    systemData = await loadSystem(params.id)
+  } catch {
+    notFound()
+  }
+  if (!systemData) notFound()
 
-  if (!system) notFound()
-  if (!system.fria_opted_in) redirect(`/systems/${params.id}`)
+  const sys = systemData.snapshot.system
+  if (!sys.fria_opted_in) redirect(`/systems/${params.id}`)
 
   const [contextRes, scenariosRes, mitigationsRes, deploymentRes, stakeholdersRes] = await Promise.all([
     supabase.from('fria_context').select('*').eq('system_id', params.id).single(),
@@ -29,7 +32,7 @@ export default async function FRIAPage({ params }: { params: { id: string } }) {
         </Link>
         <span className="text-gray-700">/</span>
         <Link href={`/systems/${params.id}`} className="text-gray-400 hover:text-white transition-colors text-sm truncate">
-          {system.name}
+          {sys.name}
         </Link>
         <span className="text-gray-700">/</span>
         <span className="text-sm text-white font-medium">FRIA</span>

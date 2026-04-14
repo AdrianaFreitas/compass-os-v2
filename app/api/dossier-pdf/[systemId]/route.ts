@@ -1,51 +1,82 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/db/supabase'
+import { loadSystem, loadVersion } from '@/lib/versioning'
 import { generateDossierPDF } from '@/lib/pdf/dossier-pdf'
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: { systemId: string } }
 ) {
   const { systemId } = params
+  const versionId = request.nextUrl.searchParams.get('versionId')
 
-  const { data: system } = await supabase
-    .from('systems')
-    .select('*')
-    .eq('id', systemId)
-    .single()
-
-  if (!system) {
-    return NextResponse.json({ error: 'System not found' }, { status: 404 })
-  }
-
-  const [evidenceRes, threatRes, lexarchRes] = await Promise.all([
-    supabase
-      .from('evidence')
-      .select('*')
-      .eq('system_id', systemId)
-      .order('constituent')
-      .order('layer'),
-    supabase.from('threat_model').select('*').eq('system_id', systemId),
-    supabase
-      .from('lexarch_results')
-      .select('*')
-      .eq('system_id', systemId)
-      .order('created_at', { ascending: false }),
-  ])
-
-  let friaContext = null
+  let systemName: string
+  let systemRow: Record<string, unknown>
+  let evidence: unknown[]
+  let threats: unknown[]
+  let lexarch: unknown[]
+  let friaContext: unknown = null
   let friaScenarios: unknown[] = []
-  let friaDeployment = null
+  let friaDeployment: unknown = null
+  let versionLabel: string
 
-  if (system.fria_opted_in) {
-    const [ctxRes, scenRes, depRes] = await Promise.all([
-      supabase.from('fria_context').select('*').eq('system_id', systemId).single(),
-      supabase.from('fria_scenarios').select('*').eq('system_id', systemId).order('created_at'),
-      supabase.from('fria_deployment').select('*').eq('system_id', systemId).single(),
+  if (versionId) {
+    // ── Historical version: all data comes from the snapshot ─────────────────
+    let version: Awaited<ReturnType<typeof loadVersion>>
+    try {
+      version = await loadVersion(versionId)
+    } catch {
+      return NextResponse.json({ error: 'Version not found' }, { status: 404 })
+    }
+
+    if (version.systemId !== systemId) {
+      return NextResponse.json({ error: 'Version does not belong to this system' }, { status: 400 })
+    }
+
+    const snap = version.snapshot
+    systemRow = snap.system as unknown as Record<string, unknown>
+    systemName = snap.system.name
+    evidence = snap.evidence
+    threats = snap.threat_model
+    lexarch = snap.lexarch_results
+    friaContext = snap.fria.context
+    friaScenarios = snap.fria.scenarios
+    friaDeployment = snap.fria.deployment
+    versionLabel = `v${version.versionNumber}`
+  } else {
+    // ── Current state: metadata from versioned store, data from legacy tables ─
+    let current: Awaited<ReturnType<typeof loadSystem>>
+    try {
+      current = await loadSystem(systemId)
+    } catch {
+      return NextResponse.json({ error: 'System not found' }, { status: 404 })
+    }
+
+    const sys = current.snapshot.system
+    systemName = sys.name
+    systemRow = sys as unknown as Record<string, unknown>
+    versionLabel = `v${current.versionNumber}`
+
+    const [evidenceRes, threatRes, lexarchRes] = await Promise.all([
+      supabase.from('evidence').select('*').eq('system_id', systemId).order('constituent').order('layer'),
+      supabase.from('threat_model').select('*').eq('system_id', systemId),
+      supabase.from('lexarch_results').select('*').eq('system_id', systemId).order('created_at', { ascending: false }),
     ])
-    friaContext = ctxRes.data ?? null
-    friaScenarios = scenRes.data ?? []
-    friaDeployment = depRes.data ?? null
+
+    evidence = evidenceRes.data ?? []
+    threats = threatRes.data ?? []
+    lexarch = lexarchRes.data ?? []
+
+    if (sys.fria_opted_in) {
+      const [ctxRes, scenRes, depRes] = await Promise.all([
+        supabase.from('fria_context').select('*').eq('system_id', systemId).single(),
+        supabase.from('fria_scenarios').select('*').eq('system_id', systemId).order('created_at'),
+        supabase.from('fria_deployment').select('*').eq('system_id', systemId).single(),
+      ])
+      friaContext = ctxRes.data ?? null
+      friaScenarios = scenRes.data ?? []
+      friaDeployment = depRes.data ?? null
+    }
   }
 
   const generatedDate = new Date().toLocaleDateString('en-GB', {
@@ -54,23 +85,32 @@ export async function GET(
     year: 'numeric',
   })
 
+  const generatedTimestamp = new Date().toISOString()
+
   const pdfBuffer = await generateDossierPDF({
-    system,
-    evidence: evidenceRes.data ?? [],
-    threats: threatRes.data ?? [],
-    lexarch: lexarchRes.data ?? [],
-    friaContext,
-    friaScenarios: friaScenarios as Parameters<typeof generateDossierPDF>[0]['friaScenarios'],
-    friaDeployment,
-    generatedDate,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    system: systemRow as any,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    evidence: evidence as any,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    threats: threats as any,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    lexarch: lexarch as any,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    friaContext: friaContext as any,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    friaScenarios: friaScenarios as any,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    friaDeployment: friaDeployment as any,
+    generatedDate: `${generatedDate} (${versionLabel} · ${generatedTimestamp})`,
   })
 
-  const safeName = system.name
+  const safeName = systemName
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
   const dateStr = new Date().toISOString().split('T')[0]
-  const filename = `${safeName}-dossier-${dateStr}.pdf`
+  const filename = `${safeName}-dossier-${versionLabel}-${dateStr}.pdf`
 
   return new NextResponse(pdfBuffer as unknown as BodyInit, {
     headers: {

@@ -1,6 +1,7 @@
 'use server'
 
 import { supabase } from '@/lib/db/supabase'
+import { syncSnapshot } from '@/lib/versioning'
 import type {
   FRIAContext,
   FRIAScenario,
@@ -42,6 +43,8 @@ export async function saveContext(data: FRIAContext): Promise<string> {
     .select('id')
     .single()
   if (error || !row) throw new Error(error?.message ?? 'Failed to save context')
+
+  await syncSnapshot(system_id, 'FRIA Phase 1 saved').catch(() => {})
   return row.id
 }
 
@@ -112,6 +115,7 @@ export async function saveDeployment(data: FRIADeployment): Promise<string> {
       .update({ ...fields, updated_at: new Date().toISOString() })
       .eq('id', id)
     if (error) throw new Error(error.message)
+    await syncSnapshot(system_id, 'FRIA deployment decision saved').catch(() => {})
     return id
   }
 
@@ -128,6 +132,7 @@ export async function saveDeployment(data: FRIADeployment): Promise<string> {
       .update({ ...fields, updated_at: new Date().toISOString() })
       .eq('id', existing.id)
     if (error) throw new Error(error.message)
+    await syncSnapshot(system_id, 'FRIA deployment decision saved').catch(() => {})
     return existing.id
   }
 
@@ -137,6 +142,8 @@ export async function saveDeployment(data: FRIADeployment): Promise<string> {
     .select('id')
     .single()
   if (error || !row) throw new Error(error?.message ?? 'Failed to save deployment decision')
+
+  await syncSnapshot(system_id, 'FRIA deployment decision saved').catch(() => {})
   return row.id
 }
 
@@ -246,6 +253,7 @@ export async function saveScenarioGroup(
     newMitigations = (mitInserted ?? []) as FRIAMitigation[]
   }
 
+  await syncSnapshot(systemId, 'FRIA scenario saved').catch(() => {})
   return { scenarios: inserted as FRIAScenario[], newMitigations }
 }
 
@@ -268,4 +276,5 @@ export async function deleteScenarioGroup(
       .eq('id', fallbackId)
     if (error) throw new Error(error.message)
   }
+  await syncSnapshot(systemId, 'FRIA scenario deleted').catch(() => {})
 }

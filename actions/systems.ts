@@ -3,6 +3,7 @@
 import { supabase } from '@/lib/db/supabase'
 import { classifyRisk } from '@/lib/data/eu-ai-act-tree'
 import { COMPASS_CONTROLS } from '@/lib/data/compass-controls'
+import { syncSnapshot } from '@/lib/versioning'
 
 export interface RegisterSystemInput {
   name: string
@@ -75,5 +76,21 @@ export async function registerSystem(input: RegisterSystemInput): Promise<string
     if (evError) throw new Error(evError.message)
   }
 
+  // Create version 1 snapshot in new versioned tables (non-blocking — best effort)
+  await syncSnapshot(system.id, 'Initial registration').catch(() => {})
+
   return system.id
+}
+
+export async function deleteSystem(systemId: string): Promise<void> {
+  // Delete from new versioned table (cascade removes ai_system_versions)
+  await supabase.from('ai_systems').delete().eq('id', systemId)
+
+  // Delete from legacy table (cascade removes evidence, threat_model, etc.)
+  const { error } = await supabase
+    .from('systems')
+    .delete()
+    .eq('id', systemId)
+
+  if (error) throw new Error(error.message)
 }

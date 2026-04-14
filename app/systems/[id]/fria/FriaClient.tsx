@@ -12,7 +12,14 @@ import {
   SCENARIO_LABEL_OPTIONS,
   MITIGATION_TYPES,
   MITIGATION_STATUS,
+  RESIDUAL_RISK_OPTIONS,
+  MONITORING_FREQUENCY_OPTIONS,
+  MONITORING_MEASURE_FREQUENCY_OPTIONS,
+  GOVERNANCE_FREQUENCY_OPTIONS,
+  FRIA_REVIEW_CYCLE_OPTIONS,
+  RESIDUAL_RISK_OVERALL_OPTIONS,
   STAKEHOLDER_CATEGORIES,
+  type MonitoringMeasure,
   DEPLOYMENT_RECOMMENDATIONS,
   calculateFRIAPriority,
   RISK_LEVEL_STYLES,
@@ -34,7 +41,7 @@ import {
   deleteStakeholder,
 } from '@/actions/fria'
 
-type Tab = 'context' | 'scenarios' | 'deployment' | 'stakeholders'
+type Tab = 'context' | 'scenarios' | 'deployment' | 'monitoring' | 'stakeholders'
 
 interface Props {
   systemId: string
@@ -53,12 +60,15 @@ interface DraftMitigation {
   mitigation_type: string
   description: string
   status: string
+  residual_risk: string
+  effectiveness_justification: string
 }
 
 const TAB_LABELS: { id: Tab; label: string }[] = [
   { id: 'context', label: 'Phase 1 — Context' },
   { id: 'scenarios', label: 'Phase 2 — Impact' },
   { id: 'deployment', label: 'Phase 3 — Decision' },
+  { id: 'monitoring', label: 'Phase 4 — Monitoring' },
   { id: 'stakeholders', label: 'Phase 5 — Stakeholders' },
 ]
 
@@ -206,7 +216,7 @@ export function FriaClient({
 
   // Mitigation helpers
   function addFormMit() {
-    setFormMits(m => [...m, { mitigation_type: 'organisational', description: '', status: 'planned' }])
+    setFormMits(m => [...m, { mitigation_type: 'organisational', description: '', status: 'planned', residual_risk: 'medium', effectiveness_justification: '' }])
   }
   function removeFormMit(idx: number) {
     setFormMits(m => m.filter((_, i) => i !== idx))
@@ -310,6 +320,54 @@ export function FriaClient({
     })
   }
 
+  // ─── Phase 4 monitoring measures state ───────────────────────────────────────
+
+  const [monitoringMeasures, setMonitoringMeasures] = useState<MonitoringMeasure[]>(
+    Array.isArray(initialDeployment?.monitoring_measures)
+      ? (initialDeployment.monitoring_measures as MonitoringMeasure[])
+      : []
+  )
+  const [showMonitoringMeasureForm, setShowMonitoringMeasureForm] = useState(false)
+  const [editingMonitoringMeasure, setEditingMonitoringMeasure] = useState<Partial<MonitoringMeasure> | null>(null)
+  const [editingMonitoringIdx, setEditingMonitoringIdx] = useState<number | null>(null)
+
+  function openNewMonitoringMeasure() {
+    setEditingMonitoringMeasure({ area: '', what_monitored: '', method: '', frequency: 'quarterly', responsible_roles: '', trigger_for_action: '', actions: '' })
+    setEditingMonitoringIdx(null)
+    setShowMonitoringMeasureForm(true)
+  }
+
+  function openEditMonitoringMeasure(idx: number) {
+    setEditingMonitoringMeasure({ ...monitoringMeasures[idx] })
+    setEditingMonitoringIdx(idx)
+    setShowMonitoringMeasureForm(true)
+  }
+
+  function submitMonitoringMeasure() {
+    if (!editingMonitoringMeasure?.area || !editingMonitoringMeasure?.what_monitored) return
+    if (editingMonitoringIdx !== null) {
+      setMonitoringMeasures(m => m.map((item, i) => i === editingMonitoringIdx ? editingMonitoringMeasure as MonitoringMeasure : item))
+    } else {
+      setMonitoringMeasures(m => [...m, editingMonitoringMeasure as MonitoringMeasure])
+    }
+    setShowMonitoringMeasureForm(false)
+    setEditingMonitoringMeasure(null)
+    setEditingMonitoringIdx(null)
+  }
+
+  function removeMonitoringMeasure(idx: number) {
+    setMonitoringMeasures(m => m.filter((_, i) => i !== idx))
+  }
+
+  function savePhase4() {
+    startTransition(async () => {
+      try {
+        await saveDeployment({ ...deployment, system_id: systemId, monitoring_measures: monitoringMeasures } as FRIADeployment)
+        flash('Phase 4 saved')
+      } catch (e) { handleError(e) }
+    })
+  }
+
   // ─── Deployment tab ───────────────────────────────────────────────────────────
 
   function saveDeploymentData() {
@@ -327,7 +385,7 @@ export function FriaClient({
   const [editingStakeholder, setEditingStakeholder] = useState<Partial<FRIAStakeholder> | null>(null)
 
   function openNewStakeholder() {
-    setEditingStakeholder({ system_id: systemId, category: 'affected_person' })
+    setEditingStakeholder({ system_id: systemId, category: 'affected_persons' })
     setShowStakeholderForm(true)
   }
 
@@ -362,6 +420,7 @@ export function FriaClient({
 
   const criticalCount = scenarioGroups.filter(g => getGroupPriority(g) === 'critical').length
   const highCount = scenarioGroups.filter(g => getGroupPriority(g) === 'high').length
+  const phase4Complete = monitoringMeasures.length >= 1 && !!deployment.residual_risk_overall
 
   // ─── Render ───────────────────────────────────────────────────────────────────
 
@@ -379,7 +438,7 @@ export function FriaClient({
       )}
 
       {/* Summary strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-8">
         {[
           { label: 'Scenarios', value: scenarioGroups.length.toString() },
           { label: 'Critical risks', value: criticalCount.toString() },
@@ -391,6 +450,12 @@ export function FriaClient({
             <div className="text-sm font-medium text-white">{value}</div>
           </div>
         ))}
+        <div className={`border rounded-lg p-3 ${phase4Complete ? 'bg-green-500/5 border-green-500/30' : 'bg-amber-500/5 border-amber-500/30'}`}>
+          <div className="text-xs text-gray-500 mb-0.5">Phase 4</div>
+          <div className={`text-xs font-medium ${phase4Complete ? 'text-green-400' : 'text-amber-400'}`}>
+            {phase4Complete ? 'Complete' : 'Pending'}
+          </div>
+        </div>
       </div>
 
       {/* Tab nav */}
@@ -450,6 +515,23 @@ export function FriaClient({
                   className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-rose-500" />
               </div>
             ))}
+          </div>
+          <div className="border-t border-gray-800 pt-4 space-y-4">
+            <div>
+              <label className="block text-xs text-gray-400 mb-1">
+                FRIA team composition
+                <span className="ml-1 text-gray-600 font-normal text-[10px]">ECNL/DIHR — multidisciplinary team required</span>
+              </label>
+              <textarea rows={3} value={context.fria_team_composition ?? ''} onChange={e => setContext(c => ({ ...c, fria_team_composition: e.target.value }))}
+                placeholder="List team members and roles: e.g. Legal counsel (fundamental rights expertise), Data protection officer, ML engineer, Risk manager, External ethics consultant"
+                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-rose-500 resize-none" />
+            </div>
+            <div>
+              <label className="block text-xs text-gray-400 mb-1">Stakeholder selection methodology</label>
+              <textarea rows={2} value={context.stakeholder_selection_methodology ?? ''} onChange={e => setContext(c => ({ ...c, stakeholder_selection_methodology: e.target.value }))}
+                placeholder="Explain how stakeholders were identified and selected: criteria used, whether engagement was iterative, how their input influenced the assessment"
+                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-rose-500 resize-none" />
+            </div>
           </div>
           <button onClick={saveContextData} className="px-4 py-2 bg-rose-600/80 hover:bg-rose-600 text-white text-sm font-medium rounded-lg transition-colors">
             Save context
@@ -694,6 +776,19 @@ export function FriaClient({
                     <input type="text" value={m.description} onChange={e => updateFormMit(idx, 'description', e.target.value)}
                       placeholder="Describe the measure"
                       className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white text-xs focus:outline-none" />
+                    <textarea rows={2} value={m.effectiveness_justification} onChange={e => updateFormMit(idx, 'effectiveness_justification', e.target.value)}
+                      placeholder="Why this mitigation is effective — explain the mechanism by which this measure reduces the identified risk"
+                      className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white text-xs focus:outline-none resize-none" />
+                    <div className="flex items-center gap-2">
+                      <label className="text-[10px] text-gray-500 whitespace-nowrap">
+                        Residual risk after mitigation
+                        <Tip text="What level of risk remains after this measure is implemented? Required by ECNL/DIHR FRIA Guide Step 2.4" />
+                      </label>
+                      <select value={m.residual_risk} onChange={e => updateFormMit(idx, 'residual_risk', e.target.value)}
+                        className="bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white text-xs focus:outline-none">
+                        {RESIDUAL_RISK_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                      </select>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -807,6 +902,21 @@ export function FriaClient({
                         onChange={e => setEditingMitigation(m => ({ ...m, description: e.target.value }))}
                         placeholder="Describe the measure"
                         className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white text-xs focus:outline-none" />
+                      <textarea rows={2} value={editingMitigation.effectiveness_justification ?? ''}
+                        onChange={e => setEditingMitigation(m => ({ ...m, effectiveness_justification: e.target.value }))}
+                        placeholder="Why this mitigation is effective"
+                        className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white text-xs focus:outline-none resize-none" />
+                      <div className="flex items-center gap-2">
+                        <label className="text-[10px] text-gray-500 whitespace-nowrap">
+                          Residual risk
+                          <Tip text="What level of risk remains after this measure is implemented? Required by ECNL/DIHR FRIA Guide Step 2.4" />
+                        </label>
+                        <select value={editingMitigation.residual_risk ?? 'medium'}
+                          onChange={e => setEditingMitigation(m => ({ ...m, residual_risk: e.target.value }))}
+                          className="bg-gray-800 border border-gray-700 rounded px-2 py-1 text-white text-xs focus:outline-none">
+                          {RESIDUAL_RISK_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                        </select>
+                      </div>
                       <div className="flex gap-2">
                         <button onClick={submitMitigation} className="px-3 py-1 bg-rose-600/70 hover:bg-rose-600 text-white text-xs rounded transition-colors">Save</button>
                         <button onClick={() => { setShowMitigationForm(null); setEditingMitigation(null) }} className="text-xs text-gray-500 hover:text-white transition-colors">Cancel</button>
@@ -877,8 +987,290 @@ export function FriaClient({
               </div>
             ))}
           </div>
+          {/* Complaint and redress mechanism */}
+          <div className="border-t border-gray-800 pt-5">
+            <div className="mb-4">
+              <h3 className="text-sm font-medium text-white">Complaint and redress mechanism</h3>
+              <p className="text-xs text-gray-500 mt-0.5">Required under EU AI Act Art. 27(1)(f)</p>
+            </div>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs text-gray-400 mb-1">Complaint channel</label>
+                <input type="text" value={deployment.complaint_channel ?? ''} onChange={e => setDeployment(d => ({ ...d, complaint_channel: e.target.value }))}
+                  placeholder="e.g. dedicated email address, online form, in-person procedure"
+                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-rose-500" />
+              </div>
+              <div>
+                <label className="block text-xs text-gray-400 mb-1">Escalation path</label>
+                <textarea rows={2} value={deployment.complaint_escalation ?? ''} onChange={e => setDeployment(d => ({ ...d, complaint_escalation: e.target.value }))}
+                  placeholder="e.g. first line: Customer Support within 5 days; escalation: Compliance Function within 15 days; external: national supervisory authority"
+                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-rose-500 resize-none" />
+              </div>
+              <div>
+                <label className="block text-xs text-gray-400 mb-1">Tracking and reporting</label>
+                <textarea rows={2} value={deployment.complaint_tracking ?? ''} onChange={e => setDeployment(d => ({ ...d, complaint_tracking: e.target.value }))}
+                  placeholder="e.g. complaints logged in centralised system, quarterly reporting to AI Governance Committee"
+                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-rose-500 resize-none" />
+              </div>
+            </div>
+          </div>
+
+          {/* Ongoing monitoring */}
+          <div className="border-t border-gray-800 pt-5">
+            <div className="mb-4">
+              <h3 className="text-sm font-medium text-white">Ongoing monitoring and review</h3>
+              <p className="text-xs text-gray-500 mt-0.5">
+                Required by EU AI Act Art. 27 — must be updated when circumstances change
+              </p>
+            </div>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs text-gray-400 mb-1">What will be monitored post-deployment?</label>
+                <textarea rows={2} value={deployment.monitoring_what ?? ''} onChange={e => setDeployment(d => ({ ...d, monitoring_what: e.target.value }))}
+                  placeholder="e.g. bias metrics, complaint volume, model accuracy drift, human oversight logs"
+                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-rose-500 resize-none" />
+              </div>
+              <div>
+                <label className="block text-xs text-gray-400 mb-1">Monitoring frequency</label>
+                <select value={deployment.monitoring_frequency ?? ''} onChange={e => setDeployment(d => ({ ...d, monitoring_frequency: e.target.value }))}
+                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-rose-500">
+                  <option value="">Select frequency…</option>
+                  {MONITORING_FREQUENCY_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs text-gray-400 mb-1">Trigger conditions for FRIA update</label>
+                <textarea rows={2} value={deployment.monitoring_triggers ?? ''} onChange={e => setDeployment(d => ({ ...d, monitoring_triggers: e.target.value }))}
+                  placeholder="e.g. substantial modification to the system, serious incident, new jurisprudence, mitigation failure"
+                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-rose-500 resize-none" />
+              </div>
+            </div>
+          </div>
+
           <button onClick={saveDeploymentData} className="px-4 py-2 bg-rose-600/80 hover:bg-rose-600 text-white text-sm font-medium rounded-lg transition-colors">
             Save decision
+          </button>
+        </div>
+      )}
+
+      {/* ── Phase 4: Monitoring and Review ────────────────────────────────────── */}
+      {tab === 'monitoring' && (
+        <div className="space-y-6">
+          <div>
+            <h2 className="text-base font-semibold text-white">Phase 4 — Monitoring and Review</h2>
+            <p className="text-xs text-gray-500 mt-0.5">Structured monitoring plan, governance arrangements, and methodology documentation.</p>
+          </div>
+
+          {/* SECTION A: Monitoring measures */}
+          <div className="bg-gray-900 border border-gray-800 rounded-xl p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-sm font-medium text-white">Section A — Monitoring measures</h3>
+                <p className="text-xs text-gray-500 mt-0.5">Add one block per monitoring area. Suggested: fairness, transparency, data protection, complaints.</p>
+              </div>
+              {!showMonitoringMeasureForm && (
+                <button onClick={openNewMonitoringMeasure}
+                  className="px-3 py-1.5 bg-rose-600/80 hover:bg-rose-600 text-white text-sm rounded-lg transition-colors">
+                  + Add monitoring area
+                </button>
+              )}
+            </div>
+
+            {showMonitoringMeasureForm && editingMonitoringMeasure && (
+              <div className="mb-4 p-4 bg-gray-800/60 border border-rose-500/20 rounded-lg space-y-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs text-gray-400 mb-1">Monitoring area <span className="text-red-400">*</span></label>
+                    <input type="text" value={editingMonitoringMeasure.area ?? ''}
+                      onChange={e => setEditingMonitoringMeasure(m => ({ ...m, area: e.target.value }))}
+                      placeholder="e.g. Fairness and non-discrimination"
+                      className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-white text-sm focus:outline-none focus:border-rose-500" />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-gray-400 mb-1">Monitoring frequency</label>
+                    <select value={editingMonitoringMeasure.frequency ?? 'quarterly'}
+                      onChange={e => setEditingMonitoringMeasure(m => ({ ...m, frequency: e.target.value }))}
+                      className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-white text-sm focus:outline-none focus:border-rose-500">
+                      {MONITORING_MEASURE_FREQUENCY_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  </div>
+                  <div className="col-span-2">
+                    <label className="block text-xs text-gray-400 mb-1">What is monitored <span className="text-red-400">*</span></label>
+                    <textarea rows={2} value={editingMonitoringMeasure.what_monitored ?? ''}
+                      onChange={e => setEditingMonitoringMeasure(m => ({ ...m, what_monitored: e.target.value }))}
+                      placeholder="Specific metrics, outputs, or behaviours tracked"
+                      className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-white text-sm focus:outline-none focus:border-rose-500 resize-none" />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-gray-400 mb-1">Monitoring method</label>
+                    <input type="text" value={editingMonitoringMeasure.method ?? ''}
+                      onChange={e => setEditingMonitoringMeasure(m => ({ ...m, method: e.target.value }))}
+                      placeholder="e.g. automated dashboards, manual audits"
+                      className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-white text-sm focus:outline-none focus:border-rose-500" />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-gray-400 mb-1">Responsible roles</label>
+                    <input type="text" value={editingMonitoringMeasure.responsible_roles ?? ''}
+                      onChange={e => setEditingMonitoringMeasure(m => ({ ...m, responsible_roles: e.target.value }))}
+                      placeholder="e.g. Data Protection Officer, ML team"
+                      className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-white text-sm focus:outline-none focus:border-rose-500" />
+                  </div>
+                  <div className="col-span-2">
+                    <label className="block text-xs text-gray-400 mb-1">Trigger for action</label>
+                    <input type="text" value={editingMonitoringMeasure.trigger_for_action ?? ''}
+                      onChange={e => setEditingMonitoringMeasure(m => ({ ...m, trigger_for_action: e.target.value }))}
+                      placeholder="e.g. disparate impact exceeds 5%, more than 10 complaints per month"
+                      className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-white text-sm focus:outline-none focus:border-rose-500" />
+                  </div>
+                  <div className="col-span-2">
+                    <label className="block text-xs text-gray-400 mb-1">Actions to take</label>
+                    <textarea rows={2} value={editingMonitoringMeasure.actions ?? ''}
+                      onChange={e => setEditingMonitoringMeasure(m => ({ ...m, actions: e.target.value }))}
+                      placeholder="e.g. escalate to AI Governance Committee, pause deployment, retrain model"
+                      className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-white text-sm focus:outline-none focus:border-rose-500 resize-none" />
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <button onClick={submitMonitoringMeasure}
+                    disabled={!editingMonitoringMeasure.area || !editingMonitoringMeasure.what_monitored}
+                    className="px-3 py-1.5 bg-rose-600/80 hover:bg-rose-600 disabled:opacity-40 text-white text-xs rounded-lg transition-colors">
+                    {editingMonitoringIdx !== null ? 'Update' : 'Add'}
+                  </button>
+                  <button onClick={() => { setShowMonitoringMeasureForm(false); setEditingMonitoringMeasure(null); setEditingMonitoringIdx(null) }}
+                    className="text-xs text-gray-400 hover:text-white transition-colors px-2">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {monitoringMeasures.length === 0 && !showMonitoringMeasureForm && (
+              <p className="text-xs text-gray-600 text-center py-6">No monitoring areas added yet. Suggested: fairness, transparency, data protection, complaints.</p>
+            )}
+
+            <div className="space-y-3">
+              {monitoringMeasures.map((measure, idx) => (
+                <div key={idx} className="bg-gray-800/40 border border-gray-700 rounded-lg p-4">
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <span className="text-sm font-medium text-white">{measure.area}</span>
+                    <div className="flex gap-2 flex-shrink-0">
+                      <span className="text-[10px] text-gray-500 bg-gray-800 px-2 py-0.5 rounded">{measure.frequency}</span>
+                      <button onClick={() => openEditMonitoringMeasure(idx)} className="text-[10px] text-gray-500 hover:text-rose-400 transition-colors">Edit</button>
+                      <button onClick={() => removeMonitoringMeasure(idx)} className="text-[10px] text-gray-500 hover:text-red-400 transition-colors">Remove</button>
+                    </div>
+                  </div>
+                  {measure.what_monitored && <p className="text-xs text-gray-400 mb-1"><span className="text-gray-600">Monitors:</span> {measure.what_monitored}</p>}
+                  {measure.method && <p className="text-xs text-gray-500"><span className="text-gray-600">Method:</span> {measure.method}</p>}
+                  {measure.responsible_roles && <p className="text-xs text-gray-500"><span className="text-gray-600">Responsible:</span> {measure.responsible_roles}</p>}
+                  {measure.trigger_for_action && <p className="text-xs text-gray-500"><span className="text-gray-600">Trigger:</span> {measure.trigger_for_action}</p>}
+                  {measure.actions && <p className="text-xs text-gray-500"><span className="text-gray-600">Actions:</span> {measure.actions}</p>}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* SECTION B: Governance */}
+          <div className="bg-gray-900 border border-gray-800 rounded-xl p-6 space-y-4">
+            <div>
+              <h3 className="text-sm font-medium text-white">Section B — Governance and oversight</h3>
+              <p className="text-xs text-gray-500 mt-0.5">Who oversees ongoing compliance and how often do they meet?</p>
+            </div>
+            <div>
+              <label className="block text-xs text-gray-400 mb-1">AI Governance Committee composition</label>
+              <textarea rows={2} value={deployment.governance_committee ?? ''} onChange={e => setDeployment(d => ({ ...d, governance_committee: e.target.value }))}
+                placeholder="e.g. Risk, Compliance, Legal, IT, Data Protection"
+                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-rose-500 resize-none" />
+            </div>
+            <div>
+              <label className="block text-xs text-gray-400 mb-1">Review frequency</label>
+              <select value={deployment.governance_frequency ?? ''} onChange={e => setDeployment(d => ({ ...d, governance_frequency: e.target.value }))}
+                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-rose-500">
+                <option value="">Select frequency…</option>
+                {GOVERNANCE_FREQUENCY_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            </div>
+          </div>
+
+          {/* SECTION C: FRIA review cycle */}
+          <div className="bg-gray-900 border border-gray-800 rounded-xl p-6 space-y-4">
+            <div>
+              <h3 className="text-sm font-medium text-white">Section C — FRIA review and update cycle</h3>
+              <p className="text-xs text-gray-500 mt-0.5">When and why will this assessment be updated?</p>
+            </div>
+            <div>
+              <label className="block text-xs text-gray-400 mb-1">FRIA review frequency</label>
+              <select value={deployment.fria_review_cycle ?? ''} onChange={e => setDeployment(d => ({ ...d, fria_review_cycle: e.target.value }))}
+                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-rose-500">
+                <option value="">Select frequency…</option>
+                {FRIA_REVIEW_CYCLE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs text-gray-400 mb-1">Triggers requiring FRIA update</label>
+              <textarea rows={3} value={deployment.fria_review_triggers ?? ''} onChange={e => setDeployment(d => ({ ...d, fria_review_triggers: e.target.value }))}
+                placeholder="e.g. significant model changes, new data sources, monitoring identifies increased risk, regulatory changes"
+                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-rose-500 resize-none" />
+            </div>
+          </div>
+
+          {/* SECTION D: Residual risk */}
+          <div className="bg-gray-900 border border-gray-800 rounded-xl p-6 space-y-4">
+            <div>
+              <h3 className="text-sm font-medium text-white">Section D — Residual risk management</h3>
+              <p className="text-xs text-gray-500 mt-0.5">Overall risk level remaining after all mitigations are applied.</p>
+            </div>
+            <div>
+              <label className="block text-xs text-gray-400 mb-1">Overall residual risk after mitigation</label>
+              <div className="space-y-2">
+                {RESIDUAL_RISK_OVERALL_OPTIONS.map(opt => (
+                  <label key={opt.value}
+                    className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
+                      deployment.residual_risk_overall === opt.value
+                        ? opt.value === 'low' ? 'border-green-500/40 bg-green-500/10'
+                          : opt.value === 'medium' ? 'border-amber-500/40 bg-amber-500/10'
+                          : opt.value === 'high' ? 'border-red-500/40 bg-red-500/10'
+                          : 'border-gray-500/40 bg-gray-500/10'
+                        : 'border-gray-700 hover:border-gray-600'
+                    }`}>
+                    <input type="radio" name="residual_risk_overall" value={opt.value}
+                      checked={deployment.residual_risk_overall === opt.value}
+                      onChange={() => setDeployment(d => ({ ...d, residual_risk_overall: opt.value }))}
+                      className="accent-rose-500" />
+                    <span className="text-sm text-white">{opt.label}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs text-gray-400 mb-1">Residual risk justification</label>
+              <textarea rows={3} value={deployment.residual_risk_justification ?? ''} onChange={e => setDeployment(d => ({ ...d, residual_risk_justification: e.target.value }))}
+                placeholder="Explain why residual risks are at this level and what ongoing controls ensure they remain manageable"
+                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-rose-500 resize-none" />
+            </div>
+          </div>
+
+          {/* SECTION E: Methodology */}
+          <div className="bg-gray-900 border border-gray-800 rounded-xl p-6 space-y-4">
+            <div>
+              <h3 className="text-sm font-medium text-white">Section E — Methodology and limitations</h3>
+              <p className="text-xs text-gray-500 mt-0.5">Document how this assessment was conducted and its limitations.</p>
+            </div>
+            <div>
+              <label className="block text-xs text-gray-400 mb-1">How scenarios were selected</label>
+              <textarea rows={3} value={deployment.methodology_notes ?? ''} onChange={e => setDeployment(d => ({ ...d, methodology_notes: e.target.value }))}
+                placeholder="e.g. based on sector-specific risk analysis, stakeholder input, review of similar deployed systems"
+                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-rose-500 resize-none" />
+            </div>
+            <div>
+              <label className="block text-xs text-gray-400 mb-1">Assessment limitations</label>
+              <textarea rows={3} value={deployment.methodology_limitations ?? ''} onChange={e => setDeployment(d => ({ ...d, methodology_limitations: e.target.value }))}
+                placeholder="e.g. assessment conducted pre-deployment without real-world performance data; limited demographic data available for bias testing at this stage"
+                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-rose-500 resize-none" />
+            </div>
+          </div>
+
+          <button onClick={savePhase4} className="px-4 py-2 bg-rose-600/80 hover:bg-rose-600 text-white text-sm font-medium rounded-lg transition-colors">
+            Save Phase 4
           </button>
         </div>
       )}
@@ -902,7 +1294,7 @@ export function FriaClient({
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs text-gray-400 mb-1">Category</label>
-                  <select value={editingStakeholder.category ?? 'affected_person'}
+                  <select value={editingStakeholder.category ?? 'affected_persons'}
                     onChange={e => setEditingStakeholder(s => ({ ...s, category: e.target.value }))}
                     className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-rose-500">
                     {STAKEHOLDER_CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
@@ -937,6 +1329,18 @@ export function FriaClient({
                     placeholder="Key points raised during consultation"
                     className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-rose-500 resize-none" />
                 </div>
+                <div className="col-span-2">
+                  <label className="block text-xs text-gray-400 mb-1">How this consultation influenced the system or assessment</label>
+                  <textarea rows={2} value={editingStakeholder.input_incorporated ?? ''} onChange={e => setEditingStakeholder(s => ({ ...s, input_incorporated: e.target.value }))}
+                    placeholder="Describe how this stakeholder's input was acted upon or incorporated"
+                    className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-rose-500 resize-none" />
+                </div>
+                <div className="col-span-2">
+                  <label className="block text-xs text-gray-400 mb-1">Dissent or unresolved concerns (optional)</label>
+                  <textarea rows={2} value={editingStakeholder.dissent_notes ?? ''} onChange={e => setEditingStakeholder(s => ({ ...s, dissent_notes: e.target.value }))}
+                    placeholder="Record any concerns raised that could not be fully addressed, or disagreements between stakeholders. Good practice per ECNL/DIHR FRIA Guide Section 5."
+                    className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-rose-500 resize-none" />
+                </div>
               </div>
               <div className="flex gap-2">
                 <button onClick={submitStakeholder} className="px-4 py-2 bg-rose-600/80 hover:bg-rose-600 text-white text-sm rounded-lg transition-colors">Save</button>
@@ -964,6 +1368,12 @@ export function FriaClient({
                     </div>
                     {stakeholder.role_description && <p className="text-xs text-gray-400 mb-1">{stakeholder.role_description}</p>}
                     {stakeholder.feedback_summary && <p className="text-xs text-gray-500">{stakeholder.feedback_summary}</p>}
+                    {stakeholder.input_incorporated && (
+                      <p className="text-xs text-gray-500 mt-1"><span className="text-gray-600">Influence:</span> {stakeholder.input_incorporated}</p>
+                    )}
+                    {stakeholder.dissent_notes && (
+                      <p className="text-xs text-amber-600 mt-1"><span className="text-amber-700">Dissent:</span> {stakeholder.dissent_notes}</p>
+                    )}
                     {stakeholder.consultation_date && <p className="text-xs text-gray-600 mt-1">Consulted: {stakeholder.consultation_date}</p>}
                   </div>
                   <button onClick={() => handleDeleteStakeholder(stakeholder.id!)} className="text-xs text-gray-500 hover:text-red-400 transition-colors flex-shrink-0">

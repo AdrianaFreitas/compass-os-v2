@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
+import { loadSystem } from '@/lib/versioning'
 import { supabase } from '@/lib/db/supabase'
 import { classifyRisk } from '@/lib/data/eu-ai-act-tree'
 import { OWASP_THREAT_QUESTIONS } from '@/lib/data/owasp-threat-questions'
@@ -37,16 +38,17 @@ const TIER_CONFIG = {
 }
 
 export default async function ClassifyPage({ params }: { params: { id: string } }) {
-  const { data: system } = await supabase
-    .from('systems')
-    .select('*')
-    .eq('id', params.id)
-    .single()
+  let systemData: Awaited<ReturnType<typeof loadSystem>> | null = null
+  try {
+    systemData = await loadSystem(params.id)
+  } catch {
+    notFound()
+  }
+  if (!systemData) notFound()
 
-  if (!system) notFound()
-
-  const classification = classifyRisk(system.purpose, system.sector)
-  const config = TIER_CONFIG[classification.tier]
+  const sys = systemData.snapshot.system
+  const classification = classifyRisk(sys.purpose ?? '', sys.sector ?? '')
+  const config = TIER_CONFIG[classification.tier as keyof typeof TIER_CONFIG] ?? TIER_CONFIG.minimal
 
   const { data: existingAnswers } = await supabase
     .from('threat_model')
@@ -63,7 +65,7 @@ export default async function ClassifyPage({ params }: { params: { id: string } 
       <nav className="border-b border-gray-800 px-6 py-4 flex items-center gap-4">
         <Link href="/" className="text-gray-400 hover:text-white transition-colors text-sm">COMPASS OS</Link>
         <span className="text-gray-700">/</span>
-        <Link href={`/systems/${params.id}`} className="text-gray-400 hover:text-white transition-colors text-sm truncate">{system.name}</Link>
+        <Link href={`/systems/${params.id}`} className="text-gray-400 hover:text-white transition-colors text-sm truncate">{sys.name}</Link>
         <span className="text-gray-700">/</span>
         <span className="text-sm text-white">Risk Classification</span>
       </nav>
@@ -103,15 +105,14 @@ export default async function ClassifyPage({ params }: { params: { id: string } 
             </div>
           </div>
 
-          {/* Context summary */}
           <div className="mt-4 grid grid-cols-2 gap-3">
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-3">
               <div className="text-xs text-gray-500 mb-0.5">Purpose</div>
-              <div className="text-sm text-white line-clamp-2">{system.purpose}</div>
+              <div className="text-sm text-white line-clamp-2">{sys.purpose}</div>
             </div>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-3">
               <div className="text-xs text-gray-500 mb-0.5">Sector</div>
-              <div className="text-sm text-white">{system.sector}</div>
+              <div className="text-sm text-white">{sys.sector}</div>
             </div>
           </div>
         </section>
@@ -138,16 +139,10 @@ export default async function ClassifyPage({ params }: { params: { id: string } 
         </section>
 
         <div className="flex justify-between pt-4 border-t border-gray-800">
-          <Link
-            href={`/systems/${params.id}`}
-            className="text-sm text-gray-400 hover:text-white transition-colors"
-          >
+          <Link href={`/systems/${params.id}`} className="text-sm text-gray-400 hover:text-white transition-colors">
             ← Dashboard
           </Link>
-          <Link
-            href={`/systems/${params.id}/matrix`}
-            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium rounded-lg transition-colors"
-          >
+          <Link href={`/systems/${params.id}/matrix`} className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium rounded-lg transition-colors">
             Jurisdiction Matrix →
           </Link>
         </div>

@@ -20,6 +20,7 @@ export default function ThreatModelForm({ systemId, questions, existingAnswers }
   })
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [saveError, setSaveError] = useState('')
 
   function setField(id: string, field: 'answer' | 'notes', value: string) {
     setAnswers(a => ({ ...a, [id]: { ...a[id], [field]: value } }))
@@ -28,10 +29,17 @@ export default function ThreatModelForm({ systemId, questions, existingAnswers }
 
   async function handleSave() {
     setSaving(true)
-    await saveThreatAnswers(systemId, answers)
-    setSaving(false)
-    setSaved(true)
-    setTimeout(() => setSaved(false), 3000)
+    setSaveError('')
+    setSaved(false)
+    try {
+      await saveThreatAnswers(systemId, answers)
+      setSaved(true)
+      setTimeout(() => setSaved(false), 3000)
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : 'Save failed — please try again')
+    } finally {
+      setSaving(false)
+    }
   }
 
   const answered = Object.values(answers).filter(a => a.answer.trim()).length
@@ -89,21 +97,26 @@ export default function ThreatModelForm({ systemId, questions, existingAnswers }
         <span className="text-sm text-gray-500">
           {answered} of {questions.length} vectors addressed
         </span>
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
-        >
-          {saving ? (
-            <>
-              <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-              </svg>
-              Saving...
-            </>
-          ) : saved ? '✓ Saved' : 'Save answers'}
-        </button>
+        <div className="flex items-center gap-3">
+          {saveError && (
+            <span className="text-xs text-red-400">{saveError}</span>
+          )}
+          <button
+            onClick={handleSave}
+            disabled={saving}
+            className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
+          >
+            {saving ? (
+              <>
+                <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                </svg>
+                Saving...
+              </>
+            ) : saved ? '✓ Saved' : 'Save answers'}
+          </button>
+        </div>
       </div>
     </div>
   )

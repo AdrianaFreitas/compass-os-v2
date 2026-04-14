@@ -1,0 +1,423 @@
+export interface ISO42001Control {
+  id: string
+  section: string
+  sectionTitle: string
+  title: string
+  description: string
+  pdcaPhase: 'Plan' | 'Do' | 'Check' | 'Act'
+  clause: string
+  nistairmf: string[]
+  friaRef: string | null
+  evidenceExamples: string[]
+}
+
+export const ISO42001_CONTROLS: ISO42001Control[] = [
+  // SECTION A.2 — Policies for AI (PDCA: Plan)
+  {
+    id: 'A.2.1', section: 'A.2', sectionTitle: 'Policies for AI',
+    title: 'AI policy',
+    description: 'The organization shall establish an AI policy aligned with its business objectives, covering responsible AI development, deployment, and use.',
+    pdcaPhase: 'Plan', clause: '5.2',
+    nistairmf: ['Govern 1.1', 'Govern 1.2'],
+    friaRef: null,
+    evidenceExamples: ['AI Policy document approved by senior management', 'Policy version control log', 'Staff communication records'],
+  },
+  {
+    id: 'A.2.2', section: 'A.2', sectionTitle: 'Policies for AI',
+    title: 'Review of AI policy',
+    description: 'The AI policy shall be reviewed at defined intervals and updated when significant changes occur.',
+    pdcaPhase: 'Check', clause: '9.3',
+    nistairmf: ['Govern 1.1'],
+    friaRef: null,
+    evidenceExamples: ['Policy review meeting minutes', 'Version history with change log'],
+  },
+
+  // SECTION A.3 — Internal organization (PDCA: Plan/Do)
+  {
+    id: 'A.3.1', section: 'A.3', sectionTitle: 'Internal organization',
+    title: 'Organizational roles, responsibilities and authorities',
+    description: 'Roles and responsibilities for AI governance shall be defined, documented, and communicated.',
+    pdcaPhase: 'Plan', clause: '5.3',
+    nistairmf: ['Govern 1.3', 'Govern 2.2'],
+    friaRef: null,
+    evidenceExamples: ['RACI matrix for AI governance', 'Job descriptions referencing AI responsibilities'],
+  },
+  {
+    id: 'A.3.2', section: 'A.3', sectionTitle: 'Internal organization',
+    title: 'Reporting of concerns',
+    description: 'Mechanisms shall exist for staff to report AI-related concerns, incidents, or ethical issues without retaliation.',
+    pdcaPhase: 'Do', clause: '7.4',
+    nistairmf: ['Govern 5.2'],
+    friaRef: null,
+    evidenceExamples: ['Whistleblower or concern reporting policy', 'Anonymous reporting channel evidence'],
+  },
+
+  // SECTION A.4 — Resources for AI systems (PDCA: Plan)
+  {
+    id: 'A.4.1', section: 'A.4', sectionTitle: 'Resources for AI systems',
+    title: 'Availability of resources',
+    description: 'The organization shall ensure adequate human, technical, and financial resources for responsible AI management.',
+    pdcaPhase: 'Plan', clause: '7.1',
+    nistairmf: ['Govern 4.1'],
+    friaRef: null,
+    evidenceExamples: ['Resource allocation plan for AI governance', 'Budget records for AI compliance activities'],
+  },
+  {
+    id: 'A.4.2', section: 'A.4', sectionTitle: 'Resources for AI systems',
+    title: 'Human resources and competencies',
+    description: 'Staff involved in AI development, deployment, or oversight shall have appropriate competencies.',
+    pdcaPhase: 'Plan', clause: '7.2',
+    nistairmf: ['Govern 4.1', 'Govern 1.6'],
+    friaRef: 'Phase 1 - FRIA team composition',
+    evidenceExamples: ['Competency framework for AI roles', 'Training records', 'CV or qualification evidence for AI team'],
+  },
+
+  // SECTION A.5 — AI system impact assessment (PDCA: Plan/Do)
+  {
+    id: 'A.5.1', section: 'A.5', sectionTitle: 'AI system impact assessment',
+    title: 'Processes for AI system impact assessment',
+    description: 'The organization shall establish and maintain a process for assessing the potential impacts of AI systems on individuals, groups, and society.',
+    pdcaPhase: 'Plan', clause: '6.1.4',
+    nistairmf: ['Map 5.1', 'Measure 1.2'],
+    friaRef: 'EU AI Act Art. 27 - FRIA obligation',
+    evidenceExamples: ['FRIA process documentation', 'Impact assessment methodology document'],
+  },
+  {
+    id: 'A.5.2', section: 'A.5', sectionTitle: 'AI system impact assessment',
+    title: 'AI system impact assessment process',
+    description: 'Impact assessments shall identify potential harms to individuals and groups, considering discrimination, privacy, safety, and fundamental rights.',
+    pdcaPhase: 'Plan', clause: '6.1.4',
+    nistairmf: ['Measure 1.3', 'Measure 2.11'],
+    friaRef: 'FRIA Phase 2 - Impact Assessment',
+    evidenceExamples: ['Completed FRIA document', 'Scenario analysis records', 'Stakeholder consultation log'],
+  },
+  {
+    id: 'A.5.3', section: 'A.5', sectionTitle: 'AI system impact assessment',
+    title: 'Documentation of AI system impact assessments',
+    description: 'Impact assessment findings, decisions, and residual risks shall be documented and retained.',
+    pdcaPhase: 'Do', clause: '8.4',
+    nistairmf: ['Manage 1.4'],
+    friaRef: 'FRIA Phase 3 - Deployment decision',
+    evidenceExamples: ['Signed FRIA with deployment decision', 'Residual risk register', 'Version history of impact assessments'],
+  },
+  {
+    id: 'A.5.4', section: 'A.5', sectionTitle: 'AI system impact assessment',
+    title: 'Assessing AI system impact on individuals and groups',
+    description: 'The assessment shall specifically consider impacts on people with protected characteristics and those in vulnerable situations.',
+    pdcaPhase: 'Do', clause: '8.4',
+    nistairmf: ['Measure 2.11', 'Measure 4.1'],
+    friaRef: 'FRIA Phase 2 - Affected groups per scenario',
+    evidenceExamples: ['Per-scenario affected group analysis', 'Equality impact assessment', 'Bias testing results for protected groups'],
+  },
+  {
+    id: 'A.5.5', section: 'A.5', sectionTitle: 'AI system impact assessment',
+    title: 'Assessing societal impacts of AI systems',
+    description: 'Broader societal impacts including environmental, economic, and democratic implications shall be assessed.',
+    pdcaPhase: 'Do', clause: '8.4',
+    nistairmf: ['Map 5.1'],
+    friaRef: null,
+    evidenceExamples: ['Societal impact section in impact assessment', 'Environmental footprint analysis', 'Carbon and energy consumption records'],
+  },
+
+  // SECTION A.6 — AI system lifecycle (PDCA: Do/Check)
+  {
+    id: 'A.6.1.1', section: 'A.6', sectionTitle: 'AI system lifecycle',
+    title: 'General lifecycle requirements',
+    description: 'The organization shall manage AI systems throughout their lifecycle, from design through decommissioning.',
+    pdcaPhase: 'Do', clause: '8.1',
+    nistairmf: ['Map 1.1'],
+    friaRef: 'FRIA Phase 1 - Context analysis',
+    evidenceExamples: ['AI system lifecycle policy', 'System register with lifecycle stage', 'Decommissioning procedure'],
+  },
+  {
+    id: 'A.6.1.2', section: 'A.6', sectionTitle: 'AI system lifecycle',
+    title: 'Responsible development objectives',
+    description: 'Objectives for responsible AI development shall be defined and documented before development begins.',
+    pdcaPhase: 'Plan', clause: '6.2',
+    nistairmf: ['Govern 1.2'],
+    friaRef: null,
+    evidenceExamples: ['AI system requirements specification', 'Ethics by design documentation', 'Pre-development risk assessment'],
+  },
+  {
+    id: 'A.6.1.3', section: 'A.6', sectionTitle: 'AI system lifecycle',
+    title: 'Processes for responsible design and development',
+    description: 'Design and development processes shall incorporate privacy-by-design, fairness, and explainability requirements.',
+    pdcaPhase: 'Do', clause: '8.2',
+    nistairmf: ['Govern 1.2', 'Map 5.2'],
+    friaRef: null,
+    evidenceExamples: ['Design review records', 'Fairness testing results', 'Explainability design documentation'],
+  },
+  {
+    id: 'A.6.2.1', section: 'A.6', sectionTitle: 'AI system lifecycle',
+    title: 'Intended use of AI systems',
+    description: 'The intended use, deployment context, and known limitations of each AI system shall be documented.',
+    pdcaPhase: 'Do', clause: '8.2',
+    nistairmf: ['Map 1.1', 'Manage 1.1'],
+    friaRef: 'FRIA Phase 1 - System purpose and deployment context',
+    evidenceExamples: ['AI system technical documentation', 'Model card', 'Instructions for use document'],
+  },
+  {
+    id: 'A.6.2.2', section: 'A.6', sectionTitle: 'AI system lifecycle',
+    title: 'Data for AI systems',
+    description: 'Data used for training, validation, and operation shall be appropriate, representative, and governed.',
+    pdcaPhase: 'Do', clause: '8.2',
+    nistairmf: ['Map 3.5'],
+    friaRef: 'FRIA Phase 1 - AI system features',
+    evidenceExamples: ['Data governance policy', 'Training data provenance records', 'Data quality assessment', 'DPIA for personal data used in training'],
+  },
+  {
+    id: 'A.6.2.3', section: 'A.6', sectionTitle: 'AI system lifecycle',
+    title: 'AI system verification and validation',
+    description: 'AI systems shall be verified and validated against their intended purpose before deployment and after significant changes.',
+    pdcaPhase: 'Check', clause: '9.1',
+    nistairmf: ['Measure 1.1', 'Manage 1.1'],
+    friaRef: null,
+    evidenceExamples: ['TEVV test results', 'Accuracy and performance benchmarks', 'Validation against use case requirements'],
+  },
+  {
+    id: 'A.6.2.4', section: 'A.6', sectionTitle: 'AI system lifecycle',
+    title: 'AI system technical documentation',
+    description: 'Comprehensive technical documentation shall be maintained covering architecture, data flows, and system capabilities.',
+    pdcaPhase: 'Do', clause: '8.2',
+    nistairmf: ['Map 4.2', 'Measure 4.3'],
+    friaRef: null,
+    evidenceExamples: ['EU AI Act Art. 11 Technical Dossier', 'AI SBoM', 'Architecture documentation'],
+  },
+  {
+    id: 'A.6.2.5', section: 'A.6', sectionTitle: 'AI system lifecycle',
+    title: 'AI system security',
+    description: 'AI systems shall be protected against adversarial attacks, data poisoning, model theft, and other AI-specific threats.',
+    pdcaPhase: 'Do', clause: '8.2',
+    nistairmf: ['Map 3.2'],
+    friaRef: null,
+    evidenceExamples: ['OWASP threat model completion', 'Adversarial robustness test results', 'Penetration test report', 'Model weight access controls'],
+  },
+  {
+    id: 'A.6.2.6', section: 'A.6', sectionTitle: 'AI system lifecycle',
+    title: 'AI system operation and monitoring',
+    description: 'Operating procedures and monitoring mechanisms shall be established for all deployed AI systems.',
+    pdcaPhase: 'Check', clause: '9.1',
+    nistairmf: ['Manage 4.1', 'Measure 4.2'],
+    friaRef: 'FRIA Phase 4 - Monitoring and Review',
+    evidenceExamples: ['Monitoring dashboard configuration', 'Fairness metrics reports', 'Operational runbook', 'FRIA Phase 4 monitoring plan'],
+  },
+  {
+    id: 'A.6.2.7', section: 'A.6', sectionTitle: 'AI system lifecycle',
+    title: 'AI system recording of event logs',
+    description: 'Events, decisions, and anomalies shall be logged with sufficient detail to support audit, review, and incident response.',
+    pdcaPhase: 'Check', clause: '9.1',
+    nistairmf: ['Measure 3.2'],
+    friaRef: null,
+    evidenceExamples: ['Inference decision log configuration', 'Log retention policy', 'Sample audit trail records'],
+  },
+  {
+    id: 'A.6.2.8', section: 'A.6', sectionTitle: 'AI system lifecycle',
+    title: 'Decommissioning of AI systems',
+    description: 'Procedures shall exist for the safe decommissioning of AI systems, including data deletion and user notification.',
+    pdcaPhase: 'Act', clause: '10.2',
+    nistairmf: ['Manage 4.2'],
+    friaRef: null,
+    evidenceExamples: ['Decommissioning procedure document', 'Data deletion records', 'User notification templates'],
+  },
+
+  // SECTION A.7 — Data for AI systems (PDCA: Do)
+  {
+    id: 'A.7.1', section: 'A.7', sectionTitle: 'Data for AI systems',
+    title: 'Data governance for AI',
+    description: 'A data governance framework addressing quality, provenance, bias, and access control shall be established for all AI data.',
+    pdcaPhase: 'Do', clause: '8.2',
+    nistairmf: ['Map 3.5'],
+    friaRef: null,
+    evidenceExamples: ['Data governance policy', 'Data classification scheme', 'DBOM (Data Bill of Materials)'],
+  },
+  {
+    id: 'A.7.2', section: 'A.7', sectionTitle: 'Data for AI systems',
+    title: 'Data acquisition and collection',
+    description: 'Data acquisition processes shall ensure legality, consent where required, and representativeness.',
+    pdcaPhase: 'Do', clause: '8.2',
+    nistairmf: ['Map 3.5'],
+    friaRef: 'FRIA Phase 1 - AI system features (training data)',
+    evidenceExamples: ['Data acquisition procedure', 'Consent records or legal basis documentation', 'Data source inventory'],
+  },
+  {
+    id: 'A.7.3', section: 'A.7', sectionTitle: 'Data for AI systems',
+    title: 'Data quality',
+    description: 'Data quality shall be assessed and managed throughout the AI lifecycle to support reliable and unbiased outputs.',
+    pdcaPhase: 'Do', clause: '8.2',
+    nistairmf: ['Map 3.5'],
+    friaRef: null,
+    evidenceExamples: ['Data quality assessment report', 'Bias testing results', 'Dataset completeness metrics'],
+  },
+
+  // SECTION A.8 — Information for users of AI systems (PDCA: Do/Check)
+  {
+    id: 'A.8.1', section: 'A.8', sectionTitle: 'Information for users of AI systems',
+    title: 'Documentation and information',
+    description: 'Users of AI systems shall receive clear, accurate, and accessible documentation about system capabilities and limitations.',
+    pdcaPhase: 'Do', clause: '8.2',
+    nistairmf: ['Map 4.2'],
+    friaRef: null,
+    evidenceExamples: ['User-facing documentation', 'Model card published', 'Instructions for use document'],
+  },
+  {
+    id: 'A.8.2', section: 'A.8', sectionTitle: 'Information for users of AI systems',
+    title: 'Disclosure of AI interaction',
+    description: 'Individuals interacting with or affected by AI systems shall be informed that AI is being used, where required.',
+    pdcaPhase: 'Do', clause: '8.2',
+    nistairmf: ['Measure 3.3'],
+    friaRef: 'FRIA Phase 1 - Transparency measures',
+    evidenceExamples: ['AI disclosure notice', 'Transparency policy', 'User notification templates'],
+  },
+  {
+    id: 'A.8.3', section: 'A.8', sectionTitle: 'Information for users of AI systems',
+    title: 'External reporting',
+    description: 'Processes for external reporting of AI incidents, risks, and outcomes shall be established.',
+    pdcaPhase: 'Check', clause: '9.3',
+    nistairmf: ['Measure 3.3', 'Map 5.2'],
+    friaRef: 'FRIA Phase 3 - Public reporting requirement',
+    evidenceExamples: ['Incident reporting procedure', 'Regulatory notification templates', 'FRIA public summary for EU database'],
+  },
+  {
+    id: 'A.8.4', section: 'A.8', sectionTitle: 'Information for users of AI systems',
+    title: 'Complaint handling',
+    description: 'Mechanisms shall be established for receiving and resolving complaints about AI system outputs and decisions.',
+    pdcaPhase: 'Act', clause: '10.1',
+    nistairmf: ['Measure 3.3'],
+    friaRef: 'FRIA Phase 3 - Complaint mechanism',
+    evidenceExamples: ['Complaint handling procedure', 'SLA documentation', 'Complaint log and resolution records'],
+  },
+
+  // SECTION A.9 — Use of AI systems (PDCA: Plan/Do/Check)
+  {
+    id: 'A.9.1', section: 'A.9', sectionTitle: 'Use of AI systems',
+    title: 'Objectives for responsible use',
+    description: 'Objectives for the responsible use of AI systems shall be defined and aligned with the AI policy.',
+    pdcaPhase: 'Plan', clause: '6.2',
+    nistairmf: ['Govern 1.3'],
+    friaRef: null,
+    evidenceExamples: ['Responsible AI objectives document', 'Management review records confirming objectives'],
+  },
+  {
+    id: 'A.9.2', section: 'A.9', sectionTitle: 'Use of AI systems',
+    title: 'Processes for responsible use',
+    description: 'Documented processes shall govern how AI systems are used in line with their intended purpose and ethical requirements.',
+    pdcaPhase: 'Do', clause: '8.1',
+    nistairmf: ['Manage 1.1'],
+    friaRef: null,
+    evidenceExamples: ['AI usage policy', 'Acceptable use matrix', 'Operating procedures for AI systems'],
+  },
+  {
+    id: 'A.9.3', section: 'A.9', sectionTitle: 'Use of AI systems',
+    title: 'Human oversight',
+    description: 'Human oversight mechanisms shall be defined and operational for all AI systems where required.',
+    pdcaPhase: 'Do', clause: '8.1',
+    nistairmf: ['Govern 3.2'],
+    friaRef: 'FRIA Phase 3 - Human oversight design (Art. 27(e))',
+    evidenceExamples: ['Human oversight procedure', 'HITL/HOTL configuration records', 'Override capability evidence', 'Reviewer training records'],
+  },
+  {
+    id: 'A.9.4', section: 'A.9', sectionTitle: 'Use of AI systems',
+    title: 'Intended use compliance',
+    description: 'The organization shall ensure AI systems are used only for their documented intended purpose.',
+    pdcaPhase: 'Check', clause: '9.1',
+    nistairmf: ['Manage 1.1'],
+    friaRef: 'FRIA Phase 1 - Deployment context',
+    evidenceExamples: ['Usage monitoring logs', 'Deviation detection records', 'User training on intended use'],
+  },
+
+  // SECTION A.10 — Third-party and supply chain (PDCA: Plan/Do)
+  {
+    id: 'A.10.1', section: 'A.10', sectionTitle: 'Third-party and supply chain',
+    title: 'Supplier AI governance requirements',
+    description: 'AI governance requirements shall be included in contracts with AI system providers and third-party data suppliers.',
+    pdcaPhase: 'Plan', clause: '8.2',
+    nistairmf: ['Map 4.2'],
+    friaRef: null,
+    evidenceExamples: ['Vendor contracts with AI governance clauses', 'Supplier risk assessment', 'Third-party audit records'],
+  },
+  {
+    id: 'A.10.2', section: 'A.10', sectionTitle: 'Third-party and supply chain',
+    title: 'Responsibilities within AI system lifecycle',
+    description: 'Responsibilities for each stage of the AI lifecycle shall be documented, including where responsibilities transfer between providers and deployers.',
+    pdcaPhase: 'Plan', clause: '5.3',
+    nistairmf: ['Govern 4.2'],
+    friaRef: null,
+    evidenceExamples: ['RACI matrix for AI lifecycle', 'Provider-deployer responsibility matrix', 'Contractual responsibility clauses'],
+  },
+]
+
+// Crosswalk: 12 NIST AI RMF subcategories mapped to ISO 42001 controls
+export const NIST_ISO_CROSSWALK = [
+  {
+    nistId: 'Govern 1.1', nistTitle: 'Legal and regulatory requirements understood and documented',
+    nistFunction: 'Govern', iso42001Refs: ['A.2.1', 'A.2.2'],
+    friaRef: 'Phase 1, Step 1.4 - Context analysis of applicable legal frameworks',
+    compassRef: 'LexArch compiler + jurisdiction matrix',
+  },
+  {
+    nistId: 'Govern 1.3', nistTitle: 'Risk management process established based on risk tolerance',
+    nistFunction: 'Govern', iso42001Refs: ['A.9.1'],
+    friaRef: null,
+    compassRef: 'EU AI Act risk classification module',
+  },
+  {
+    nistId: 'Govern 3.2', nistTitle: 'Oversight of AI systems including human oversight roles',
+    nistFunction: 'Govern', iso42001Refs: ['A.9.3'],
+    friaRef: 'Art. 27(e) - Human oversight measures',
+    compassRef: 'FRIA Phase 3 - Human oversight design',
+  },
+  {
+    nistId: 'Govern 5.1', nistTitle: 'Feedback from external actors integrated',
+    nistFunction: 'Govern', iso42001Refs: ['A.8.3'],
+    friaRef: 'Phase 5 - Consulting affected groups and stakeholders',
+    compassRef: 'FRIA Phase 5 stakeholder log',
+  },
+  {
+    nistId: 'Map 1.1', nistTitle: 'Intended purposes and prospective settings documented',
+    nistFunction: 'Map', iso42001Refs: ['A.6.2.1'],
+    friaRef: 'Art. 27(a) - Deployer processes and intended purpose',
+    compassRef: 'System registration - purpose field',
+  },
+  {
+    nistId: 'Map 5.1', nistTitle: 'Likelihood and magnitude of each identified impact documented',
+    nistFunction: 'Map', iso42001Refs: ['A.5.1', 'A.5.2'],
+    friaRef: 'Phase 2, Step 2.2 - Severity and likelihood assessment',
+    compassRef: 'FRIA Phase 2 priority formula',
+  },
+  {
+    nistId: 'Measure 1.1', nistTitle: 'Metrics for AI risk measurement selected',
+    nistFunction: 'Measure', iso42001Refs: ['A.6.2.3'],
+    friaRef: null,
+    compassRef: 'Evidence checklist TEVV items',
+  },
+  {
+    nistId: 'Measure 1.3', nistTitle: 'Affected communities consulted in assessments',
+    nistFunction: 'Measure', iso42001Refs: ['A.5.4'],
+    friaRef: 'Art. 27(c) - Categories of persons likely affected',
+    compassRef: 'FRIA Phase 5 stakeholder consultation',
+  },
+  {
+    nistId: 'Measure 2.11', nistTitle: 'Fairness and bias evaluated',
+    nistFunction: 'Measure', iso42001Refs: ['A.5.4'],
+    friaRef: 'Phase 2, Step 2.1 - Scenario analysis non-discrimination',
+    compassRef: 'FRIA Phase 2 Art. 20/21 scenarios',
+  },
+  {
+    nistId: 'Manage 1.1', nistTitle: 'Determination on whether deployment should proceed',
+    nistFunction: 'Manage', iso42001Refs: ['A.9.4'],
+    friaRef: 'Phase 3, Step 3.1 - Deployment or non-deployment decision',
+    compassRef: 'FRIA Phase 3 deployment recommendation',
+  },
+  {
+    nistId: 'Manage 1.3', nistTitle: 'Responses to high priority risks developed and documented',
+    nistFunction: 'Manage', iso42001Refs: ['A.5.3'],
+    friaRef: 'Art. 27(f) - Measures in case of risk materialisation',
+    compassRef: 'FRIA Phase 2 mitigation measures',
+  },
+  {
+    nistId: 'Manage 4.1', nistTitle: 'Post-deployment monitoring and incident response',
+    nistFunction: 'Manage', iso42001Refs: ['A.6.2.6'],
+    friaRef: 'Phase 4 - Monitoring and Review',
+    compassRef: 'FRIA Phase 4 monitoring plan',
+  },
+]

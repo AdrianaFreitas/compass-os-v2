@@ -87,6 +87,12 @@ export default async function SystemDashboard({ params }: { params: { id: string
   const friaRequired = friaRecommended(sys.sector ?? '', sys.risk_tier ?? 'minimal')
   const friaOptedIn = sys.fria_opted_in
 
+  // Three-framework status
+  const iso42001Soa = systemData.snapshot.iso42001?.soa ?? []
+  const iso42001ImplementedCount = iso42001Soa.filter(e => e.implementation_status === 'implemented').length
+  const iso42001AnyCount = iso42001Soa.filter(e => e.implementation_status !== 'not_started').length
+  const friaHasRecommendation = !!(systemData.snapshot.fria?.deployment && Object.keys(systemData.snapshot.fria.deployment).length > 0)
+
   return (
     <div className="min-h-screen flex flex-col">
       <nav className="border-b border-gray-800 px-6 py-4 flex items-center gap-4">
@@ -185,6 +191,9 @@ export default async function SystemDashboard({ params }: { params: { id: string
           initialFriaOptedIn={friaOptedIn}
           friaRequired={friaRequired}
           threatBadge={threatBadge}
+          iso42001ImplementedCount={iso42001ImplementedCount}
+          iso42001AnyCount={iso42001AnyCount}
+          friaHasRecommendation={friaHasRecommendation}
         />
 
         {/* AI SBoM section */}

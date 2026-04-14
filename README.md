@@ -1,8 +1,27 @@
-# COMPASS OS — AI Governance Proof of Concept
+# COMPASS OS v2.0
 
-> A prototype that maps AI systems against the EU AI Act, NIST AI RMF, ISO 42001, and OWASP LLM Top 10 — and generates a regulator-ready compliance dossier.
+**Three-framework AI governance platform: FRIA + ISO 42001 AIMS + NIST AI RMF Correlated**
 
-**Live demo:** https://compass-alpha-mocha.vercel.app
+COMPASS OS v2.0 — Extended governance platform with ISO 42001 AIMS, NIST AI RMF Correlated reporting, and versioned AI system records.
+PEC4 iteration — May 2026.
+Stable PEC3 version at: [compass-alpha-mocha.vercel.app](https://compass-alpha-mocha.vercel.app)
+
+---
+
+## What's new in v2.0
+
+- **ISO 42001 AIMS module** — Full Statement of Applicability (38 Annex A controls) + Clauses 4–10 gap assessment + AIMS Audit Pack PDF export
+- **NIST AI RMF Correlated report** — 12 subcategories directly mapped to ISO 42001 controls and FRIA phases
+- **Three-framework status dashboard** — EU AI Act FRIA + ISO 42001 + NIST status on every system dashboard
+- **Versioned AI system records** — immutable snapshots on every save with full version history
+
+## Architecture principle
+
+Data is entered ONCE into the canonical AI System Record (versioned snapshot).
+Three report generators read from the same snapshot — no duplicate entry:
+1. **FRIA Report** — EU AI Act Art. 27 Fundamental Rights Impact Assessment
+2. **ISO 42001 Report** — AIMS Audit Pack (SoA + Clauses 4–10 + cross-framework coverage)
+3. **NIST Correlated Report** — 12 subcategories mapped to ISO 42001 and FRIA
 
 ---
 

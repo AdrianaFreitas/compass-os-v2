@@ -4,7 +4,7 @@ import { supabase } from '@/lib/db/supabase'
 import { classifyRisk } from '@/lib/data/eu-ai-act-tree'
 import { COMPASS_CONTROLS } from '@/lib/data/compass-controls'
 import { SEED_SYSTEMS } from '@/lib/data/seed-systems'
-import { syncSnapshot } from '@/lib/versioning'
+import { syncSnapshot, loadSystem, saveSystem } from '@/lib/versioning'
 
 export async function loadDemoSystem(seedId: string): Promise<string> {
   const seed = SEED_SYSTEMS.find(s => s.id === seedId)
@@ -130,6 +130,17 @@ export async function loadDemoSystem(seedId: string): Promise<string> {
 
   // Create version 1 snapshot in new versioned tables (non-blocking — best effort)
   await syncSnapshot(system.id, 'Demo system loaded').catch(() => {})
+
+  // Seed ISO 42001 data if provided — update the snapshot directly
+  if (seed.iso42001) {
+    try {
+      const current = await loadSystem(system.id)
+      const snapshot = current.snapshot as unknown as Record<string, unknown>
+      await saveSystem(system.id, { ...snapshot, iso42001: seed.iso42001 }, 'ISO 42001 AIMS seeded')
+    } catch {
+      // Non-blocking — ISO 42001 seed failure should not block system creation
+    }
+  }
 
   return system.id
 }

@@ -15,6 +15,9 @@ interface Props {
   initialFriaOptedIn: boolean
   friaRequired: boolean
   threatBadge: BadgeConfig
+  iso42001ImplementedCount: number
+  iso42001AnyCount: number
+  friaHasRecommendation: boolean
 }
 
 const MODULE_ICONS: Record<string, string> = {
@@ -38,6 +41,9 @@ export function FriaSectionClient({
   initialFriaOptedIn,
   friaRequired,
   threatBadge,
+  iso42001ImplementedCount,
+  iso42001AnyCount,
+  friaHasRecommendation,
 }: Props) {
   const [friaEnabled, setFriaEnabled] = useState(initialFriaOptedIn)
   const router = useRouter()
@@ -75,6 +81,33 @@ export function FriaSectionClient({
           </Link>
         ))}
 
+        {/* ISO 42001 card — always visible */}
+        <Link
+          href={`/systems/${systemId}/iso42001`}
+          className="group p-5 bg-gray-900 border border-blue-500/30 hover:border-blue-500/60 rounded-xl transition-colors"
+        >
+          <div className="text-2xl mb-3">🏛️</div>
+          <div className="font-medium text-white group-hover:text-blue-400 transition-colors mb-1">
+            ISO 42001 AIMS
+          </div>
+          <div className="text-xs text-gray-500 mb-2">
+            AI Management System · Gap assessment & SoA
+          </div>
+          {iso42001ImplementedCount >= 20 ? (
+            <span className="inline-block px-2 py-0.5 rounded-full border text-[10px] font-medium bg-green-500/10 border-green-500/30 text-green-400">
+              {iso42001ImplementedCount} implemented
+            </span>
+          ) : iso42001AnyCount > 0 ? (
+            <span className="inline-block px-2 py-0.5 rounded-full border text-[10px] font-medium bg-amber-500/10 border-amber-500/30 text-amber-400">
+              {iso42001AnyCount} in progress
+            </span>
+          ) : (
+            <span className="inline-block px-2 py-0.5 rounded-full border text-[10px] font-medium bg-gray-500/10 border-gray-500/30 text-gray-400">
+              Not started
+            </span>
+          )}
+        </Link>
+
         {/* FRIA card — appears optimistically on enable */}
         {friaEnabled && (
           <Link
@@ -93,6 +126,70 @@ export function FriaSectionClient({
             </span>
           </Link>
         )}
+      </div>
+
+      {/* Three-framework status row */}
+      <div className="mt-4 grid grid-cols-3 gap-3">
+        {/* EU AI Act FRIA */}
+        <div className={`p-3 rounded-lg border text-center ${friaHasRecommendation ? 'border-green-500/30 bg-green-500/5' : 'border-gray-700 bg-gray-900'}`}>
+          <div className="text-xs text-gray-500 mb-1">EU AI Act</div>
+          <div className={`text-sm font-semibold ${friaHasRecommendation ? 'text-green-400' : 'text-gray-500'}`}>
+            FRIA
+          </div>
+          <div className={`text-[10px] mt-0.5 ${friaHasRecommendation ? 'text-green-500' : 'text-gray-600'}`}>
+            {friaHasRecommendation ? 'Assessment complete' : friaEnabled ? 'In progress' : 'Not started'}
+          </div>
+        </div>
+
+        {/* ISO 42001 */}
+        <div className={`p-3 rounded-lg border text-center ${
+          iso42001ImplementedCount >= 20
+            ? 'border-green-500/30 bg-green-500/5'
+            : iso42001AnyCount > 0
+            ? 'border-amber-500/30 bg-amber-500/5'
+            : 'border-gray-700 bg-gray-900'
+        }`}>
+          <div className="text-xs text-gray-500 mb-1">ISO/IEC 42001</div>
+          <div className={`text-sm font-semibold ${
+            iso42001ImplementedCount >= 20 ? 'text-green-400' : iso42001AnyCount > 0 ? 'text-amber-400' : 'text-gray-500'
+          }`}>
+            AIMS
+          </div>
+          <div className={`text-[10px] mt-0.5 ${
+            iso42001ImplementedCount >= 20 ? 'text-green-500' : iso42001AnyCount > 0 ? 'text-amber-500' : 'text-gray-600'
+          }`}>
+            {iso42001ImplementedCount >= 20
+              ? `${iso42001ImplementedCount} controls`
+              : iso42001AnyCount > 0
+              ? `${iso42001AnyCount} in progress`
+              : 'Not started'}
+          </div>
+        </div>
+
+        {/* NIST Correlated (mirrors ISO 42001) */}
+        <div className={`p-3 rounded-lg border text-center ${
+          iso42001ImplementedCount >= 20
+            ? 'border-green-500/30 bg-green-500/5'
+            : iso42001AnyCount > 0
+            ? 'border-amber-500/30 bg-amber-500/5'
+            : 'border-gray-700 bg-gray-900'
+        }`}>
+          <div className="text-xs text-gray-500 mb-1">NIST AI RMF</div>
+          <div className={`text-sm font-semibold ${
+            iso42001ImplementedCount >= 20 ? 'text-green-400' : iso42001AnyCount > 0 ? 'text-amber-400' : 'text-gray-500'
+          }`}>
+            Correlated
+          </div>
+          <div className={`text-[10px] mt-0.5 ${
+            iso42001ImplementedCount >= 20 ? 'text-green-500' : iso42001AnyCount > 0 ? 'text-amber-500' : 'text-gray-600'
+          }`}>
+            {iso42001ImplementedCount >= 20
+              ? '12/12 subcategories'
+              : iso42001AnyCount > 0
+              ? 'Partial coverage'
+              : 'Not started'}
+          </div>
+        </div>
       </div>
 
       {/* FRIA callout — disappears the instant friaEnabled becomes true */}

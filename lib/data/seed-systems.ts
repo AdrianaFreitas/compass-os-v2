@@ -3,10 +3,39 @@
 
 import type { MonitoringMeasure } from '@/lib/data/fria-utils'
 
+export interface SeedISO42001SoAEntry {
+  control_id: string
+  applicable: boolean
+  inclusion_reason: string | null
+  implementation_status: 'not_started' | 'planned' | 'partial' | 'implemented'
+  owner: string | null
+  evidence_refs: string[]
+  notes: string | null
+}
+
+export interface SeedISO42001ClauseEntry {
+  clause_id: string
+  status: 'not_started' | 'in_progress' | 'compliant' | 'not_applicable'
+  answers: Record<string, string>
+  evidence: string
+  notes: string | null
+}
+
+export interface SeedISO42001 {
+  scope_statement: string | null
+  org_role: 'provider' | 'deployer' | 'both' | null
+  aims_maturity: string | null
+  last_internal_audit: string | null
+  next_review_date: string | null
+  soa: SeedISO42001SoAEntry[]
+  clauses: SeedISO42001ClauseEntry[]
+}
+
 export interface SeedSystem {
   id: string
   label: string
   description: string
+  iso42001?: SeedISO42001
   system: {
     name: string
     purpose: string
@@ -344,6 +373,160 @@ export const SEED_SYSTEMS: SeedSystem[] = [
         'Scenarios were identified based on sector-specific risk analysis of AI systems used in credit scoring and financial decision-making. This included review of known risks in similar deployed systems, alignment with the ECNL/DIHR FRIA Guide, and input from stakeholder consultations (affected persons, regulator, DPO, and independent expert). Both typical and worst-case scenarios were developed to reflect expected operation and potential cumulative or systemic risks.',
       methodology_limitations:
         'This assessment was conducted at a prototype/pre-deployment stage and does not yet include real-world performance data. Limitations include: dependence on assumed system behaviour and simulated use cases; limited availability of demographic data for full bias validation; absence of longitudinal monitoring data; prototype environment without full production infrastructure. These limitations will be addressed through continuous monitoring and periodic reassessment post-deployment.',
+    },
+
+    // ── ISO 42001 AIMS ────────────────────────────────────────────────────────
+    iso42001: {
+      scope_statement:
+        'This AIMS covers the LoanDecide v2 AI credit-scoring system deployed by Global Retail Bank S.A. across EU member states (Spain, Germany, France) and US states (New York, California). Scope includes model development, vendor management, and runtime deployment of the XGBoost/neural network ensemble and its integration with Experian and Open Banking APIs.',
+      org_role: 'deployer',
+      aims_maturity: 'ML-3',
+      last_internal_audit: '2026-01-20',
+      next_review_date: '2026-07-20',
+      soa: [
+        {
+          control_id: 'A.2.1',
+          applicable: true,
+          inclusion_reason: 'AI policy required for Annex III BFSI deployment — AIA Art. 9.',
+          implementation_status: 'implemented',
+          owner: 'Chief Risk Officer',
+          evidence_refs: ['AI Policy v2.3 approved 2025-11-01', 'Board approval minutes 2025-11-01'],
+          notes: 'Policy covers responsible AI development and EU AI Act obligations.',
+        },
+        {
+          control_id: 'A.3.1',
+          applicable: true,
+          inclusion_reason: 'Governance roles required per ISO 42001 §5.3 and AIA Art. 14 human oversight.',
+          implementation_status: 'implemented',
+          owner: 'Chief Risk Officer',
+          evidence_refs: ['RACI matrix v1.2 2026-01-10', 'AI Governance Committee ToR'],
+          notes: 'Covers MLOps, Compliance, DPO, and senior management roles.',
+        },
+        {
+          control_id: 'A.4.2',
+          applicable: true,
+          inclusion_reason: 'Competency requirements for underwriting staff using AI decision support.',
+          implementation_status: 'implemented',
+          owner: 'HR Director',
+          evidence_refs: ['Competency framework rev 3 2025-12-01', 'Training completion records Q4 2025'],
+          notes: null,
+        },
+        {
+          control_id: 'A.5.1',
+          applicable: true,
+          inclusion_reason: 'FRIA process mandated under AIA Art. 27 for Annex III BFSI deployers.',
+          implementation_status: 'implemented',
+          owner: 'Chief Risk Officer',
+          evidence_refs: ['FRIA methodology document v1.1', 'FRIA completed 2026-02-01'],
+          notes: 'FRIA conducted prior to deployment per Art. 27 obligation.',
+        },
+        {
+          control_id: 'A.5.2',
+          applicable: true,
+          inclusion_reason: 'Scenario-based impact assessment for discriminatory credit scoring risk.',
+          implementation_status: 'implemented',
+          owner: 'Risk Analytics Team',
+          evidence_refs: ['FRIA scenarios and mitigations — Phases 1–2', 'Stakeholder consultation log 2026-01-20'],
+          notes: 'Five scenarios assessed; discrimination and privacy risks rated medium.',
+        },
+        {
+          control_id: 'A.6.1.1',
+          applicable: true,
+          inclusion_reason: 'Lifecycle management required for Annex III high-risk AI systems.',
+          implementation_status: 'partial',
+          owner: 'MLOps Lead',
+          evidence_refs: ['AI system register entry: LoanDecide v2'],
+          notes: 'Decommissioning procedure not yet formalised.',
+        },
+        {
+          control_id: 'A.6.2.4',
+          applicable: true,
+          inclusion_reason: 'Model validation required before production deployment per AIA Art. 9.',
+          implementation_status: 'implemented',
+          owner: 'MLOps Lead',
+          evidence_refs: ['Model validation report 2025-10-01', 'Robustness test results 2026-01-15'],
+          notes: null,
+        },
+        {
+          control_id: 'A.7.4',
+          applicable: true,
+          inclusion_reason: 'Technical documentation required per AIA Art. 11 for Annex III systems.',
+          implementation_status: 'implemented',
+          owner: 'Data Science Director',
+          evidence_refs: ['EU AI Act Technical Dossier v1.0 2026-02-15'],
+          notes: 'Includes model card, SBoM, and risk card.',
+        },
+        {
+          control_id: 'A.8.1',
+          applicable: true,
+          inclusion_reason: 'Supplier management required for Experian and Open Banking API integrations.',
+          implementation_status: 'partial',
+          owner: 'Vendor Risk Manager',
+          evidence_refs: ['Third-party assessment: FinTech Decisioning Ltd 2025-11-15', 'Experian API SLA'],
+          notes: 'Open Banking API formal security assessment outstanding.',
+        },
+        {
+          control_id: 'A.9.1',
+          applicable: true,
+          inclusion_reason: 'Responsible use obligations for credit scoring in BFSI context.',
+          implementation_status: 'implemented',
+          owner: 'Chief Risk Officer',
+          evidence_refs: ['Responsible AI use policy 2025-11-01', 'Underwriter acceptable use training records'],
+          notes: null,
+        },
+      ],
+      clauses: [
+        {
+          clause_id: '4.1',
+          status: 'compliant',
+          answers: {
+            'What are the key internal and external issues affecting AI in your organization?':
+              'Internal: legacy credit infrastructure, data quality in bureau feeds. External: EU AI Act Annex III high-risk obligations, CFPB adverse action requirements, increasing regulatory scrutiny of algorithmic credit decisions.',
+          },
+          evidence: 'Context analysis documented in FRIA Phase 1; board risk register updated Q4 2025.',
+          notes: 'Reviewed annually and updated when regulatory environment changes.',
+        },
+        {
+          clause_id: '4.2',
+          status: 'compliant',
+          answers: {
+            'Who are your key stakeholders and what are their needs regarding AI?':
+              'Regulators (national competent authority, DPA), loan applicants (fairness, transparency), underwriting staff (usability, override tools), board (risk appetite, liability).',
+          },
+          evidence: 'Stakeholder register in FRIA process documentation; DPA pre-consultation completed.',
+          notes: null,
+        },
+        {
+          clause_id: '5.1',
+          status: 'compliant',
+          answers: {
+            'How does leadership demonstrate commitment to the AIMS?':
+              'Chief Risk Officer chairs AI Governance Committee, reviews quarterly. Board received AIMS briefing Q4 2025. AI policy approved at board level.',
+          },
+          evidence: 'AI Governance Committee ToR, board minutes 2025-11-01.',
+          notes: null,
+        },
+        {
+          clause_id: '6.1',
+          status: 'in_progress',
+          answers: {
+            'How do you identify and address AI-related risks and opportunities?':
+              'Risk identified via FRIA, OWASP threat model, and quarterly risk reviews. FRIA completed; continuous monitoring plan active.',
+          },
+          evidence: 'FRIA complete; risk register updated. Automated monitoring dashboard in deployment.',
+          notes: 'Risk treatment plan for Open Banking API security assessment outstanding.',
+        },
+        {
+          clause_id: '9.1',
+          status: 'compliant',
+          answers: {
+            'How do you monitor, measure and evaluate AIMS performance?':
+              'Quarterly fairness audits, monthly model drift monitoring, continuous security log review. AIMS KPIs presented to AI Governance Committee quarterly.',
+          },
+          evidence: 'Monitoring dashboard live; fairness audit Q4 2025 completed; KPI report template v1.0.',
+          notes: null,
+        },
+      ],
     },
   },
 

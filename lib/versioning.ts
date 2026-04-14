@@ -63,6 +63,29 @@ export interface SystemSnapshot {
     deployment: Record<string, unknown> | null
     stakeholders: Array<Record<string, unknown>>
   }
+  iso42001: {
+    scope_statement: string | null
+    org_role: 'provider' | 'deployer' | 'both' | null
+    aims_maturity: string | null
+    last_internal_audit: string | null
+    next_review_date: string | null
+    soa: Array<{
+      control_id: string
+      applicable: boolean
+      inclusion_reason: string | null
+      implementation_status: 'not_started' | 'planned' | 'partial' | 'implemented'
+      owner: string | null
+      evidence_refs: string[]
+      notes: string | null
+    }>
+    clauses: Array<{
+      clause_id: string
+      status: 'compliant' | 'partial' | 'non_compliant' | 'not_assessed'
+      answers: string[]
+      evidence: string | null
+      notes: string | null
+    }>
+  }
 }
 
 export interface VersionedSystem {
@@ -117,6 +140,18 @@ export function applySchemaDefaults(snapshot: Record<string, unknown>): SystemSn
   }
 
   s.fria = fria
+
+  // ISO 42001 defaults — safe for old snapshots that predate v2.0
+  const iso = (s.iso42001 ?? {}) as Record<string, unknown>
+  iso.scope_statement = iso.scope_statement ?? null
+  iso.org_role = iso.org_role ?? null
+  iso.aims_maturity = iso.aims_maturity ?? null
+  iso.last_internal_audit = iso.last_internal_audit ?? null
+  iso.next_review_date = iso.next_review_date ?? null
+  iso.soa = iso.soa ?? []
+  iso.clauses = iso.clauses ?? []
+  s.iso42001 = iso
+
   return s as unknown as SystemSnapshot
 }
 
@@ -383,6 +418,20 @@ export async function syncSnapshot(
       deployment: friaDeployment ?? null,
       stakeholders: friaStakeholders ?? [],
     },
+    // iso42001 is not stored in legacy tables — it lives only in the snapshot.
+    // On syncSnapshot we preserve existing iso42001 data from the current version.
+    iso42001: await (async () => {
+      const { data: current } = await supabase
+        .from('ai_systems_current')
+        .select('snapshot')
+        .eq('ai_system_id', systemId)
+        .single()
+      if (current?.snapshot) {
+        const prev = current.snapshot as Record<string, unknown>
+        if (prev.iso42001) return prev.iso42001 as Record<string, unknown>
+      }
+      return { scope_statement: null, org_role: null, aims_maturity: null, last_internal_audit: null, next_review_date: null, soa: [], clauses: [] }
+    })(),
   }
 
   // Ensure ai_systems row exists (create if missing — idempotent)

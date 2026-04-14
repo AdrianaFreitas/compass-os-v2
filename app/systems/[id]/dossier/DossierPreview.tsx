@@ -168,6 +168,29 @@ export default function DossierPreview({
           </svg>
           {copied ? '✓ Copied' : 'Copy Markdown'}
         </button>
+        <a
+          href={versionId ? `/api/iso42001-report/${systemId}?versionId=${versionId}` : `/api/iso42001-report/${systemId}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-2 px-4 py-2 bg-blue-700/80 hover:bg-blue-600 text-white text-sm font-medium rounded-lg transition-colors"
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          Export ISO 42001 Report
+        </a>
+        <a
+          href={versionId ? `/api/nist-report/${systemId}?versionId=${versionId}` : `/api/nist-report/${systemId}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="12 of 72 NIST subcategories — those correlated with ISO 42001 and FRIA. Full assessment in COMPASS OS v3.0"
+          className="flex items-center gap-2 px-4 py-2 bg-indigo-700/80 hover:bg-indigo-600 text-white text-sm font-medium rounded-lg transition-colors"
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          Export NIST Correlated
+        </a>
       </div>
 
       {/* Tab switcher */}

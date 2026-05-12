@@ -72,6 +72,14 @@ const STATUS_COLORS: Record<string, { bg: string; text: string; border: string }
   not_started: { bg: '#f9fafb', text: '#6b7280', border: '#e5e7eb' },
 }
 
+function getAnswersArray(answers: unknown, questions: string[]): string[] {
+  if (Array.isArray(answers)) return answers
+  if (answers && typeof answers === 'object') {
+    return questions.map(q => (answers as Record<string, string>)[q] ?? '')
+  }
+  return []
+}
+
 function PDFBadge({ label, type }: { label: string; type: string }) {
   const c = STATUS_COLORS[type] ?? STATUS_COLORS.not_assessed
   return (
@@ -212,18 +220,21 @@ function ISO42001Document({ systemName, generatedDate, versionLabel, iso }: Prop
                 </View>
                 <Text style={styles.small}>{clause.description}</Text>
 
-                {entry && entry.answers.some(a => a.trim()) && (
-                  <View style={{ marginTop: 4 }}>
-                    {clause.questions.map((q, i) =>
-                      entry.answers[i] ? (
-                        <View key={i} style={{ marginTop: 3 }}>
-                          <Text style={[styles.small, { color: '#9ca3af' }]}>Q: {q}</Text>
-                          <Text style={styles.small}>A: {entry.answers[i]}</Text>
-                        </View>
-                      ) : null
-                    )}
-                  </View>
-                )}
+                {entry && (() => {
+                  const answersArr = getAnswersArray(entry.answers, clause.questions)
+                  return answersArr.some(a => a?.trim()) ? (
+                    <View style={{ marginTop: 4 }}>
+                      {clause.questions.map((q, i) =>
+                        answersArr[i] ? (
+                          <View key={i} style={{ marginTop: 3 }}>
+                            <Text style={[styles.small, { color: '#9ca3af' }]}>Q: {q}</Text>
+                            <Text style={styles.small}>A: {answersArr[i]}</Text>
+                          </View>
+                        ) : null
+                      )}
+                    </View>
+                  ) : null
+                })()}
 
                 {entry?.evidence && (
                   <Text style={[styles.small, { marginTop: 3 }]}>Evidence: {entry.evidence}</Text>

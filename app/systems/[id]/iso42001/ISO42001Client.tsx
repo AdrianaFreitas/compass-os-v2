@@ -31,6 +31,17 @@ const IMPL_STYLES: Record<string, string> = {
   not_started: 'bg-gray-800 text-gray-500',
 }
 
+// Handles both storage formats:
+//   array (native component format):  ["answer 1", "answer 2"]
+//   object (snapshot from DB script): { "question text": "answer text" }
+function normalizeAnswers(answers: unknown, questions: string[]): string[] {
+  if (Array.isArray(answers)) return answers
+  if (answers && typeof answers === 'object') {
+    return questions.map(q => (answers as Record<string, string>)[q] ?? '')
+  }
+  return questions.map(() => '')
+}
+
 function buildDefaultSoA(): SoAEntry[] {
   return ISO42001_CONTROLS.map(c => ({
     control_id: c.id,
@@ -70,18 +81,21 @@ export function ISO42001Client({ systemId, initialIso }: Props) {
     initialIso.soa.length > 0 ? initialIso.soa : buildDefaultSoA()
   )
 
-  // Initialise clauses — pre-populate if empty
+  // Initialise clauses — pre-populate if empty.
+  // Normalise answers from either object or array format (DB may store either).
   const [clauses, setClauses] = useState<ClauseEntry[]>(() =>
     initialIso.clauses.length > 0
       ? ISO42001_CLAUSES.map(c => {
           const found = initialIso.clauses.find(x => x.clause_id === c.id)
-          return found ?? {
-            clause_id: c.id,
-            status: 'not_assessed' as const,
-            answers: c.questions.map(() => ''),
-            evidence: null,
-            notes: null,
-          }
+          return found
+            ? { ...found, answers: normalizeAnswers(found.answers, c.questions) }
+            : {
+                clause_id: c.id,
+                status: 'not_assessed' as const,
+                answers: c.questions.map(() => ''),
+                evidence: null,
+                notes: null,
+              }
         })
       : buildDefaultClauses()
   )

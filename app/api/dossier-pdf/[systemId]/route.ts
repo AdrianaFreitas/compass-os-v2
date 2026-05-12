@@ -18,6 +18,8 @@ export async function GET(
   let friaContext: unknown = null
   let friaScenarios: unknown[] = []
   let friaDeployment: unknown = null
+  let friaStakeholders: unknown[] = []
+  let friaMitigations: unknown[] = []
   let versionLabel: string
 
   if (versionId) {
@@ -42,6 +44,10 @@ export async function GET(
     friaContext = snap.fria.context
     friaScenarios = snap.fria.scenarios
     friaDeployment = snap.fria.deployment
+    friaStakeholders = snap.fria.stakeholders ?? []
+    friaMitigations = snap.fria.scenarios.flatMap(
+      (sc: Record<string, unknown>) => (sc.mitigations as unknown[] | undefined) ?? []
+    )
     versionLabel = `v${version.versionNumber}`
   } else {
     // ── Current state: metadata from versioned store, data from legacy tables ─
@@ -67,15 +73,25 @@ export async function GET(
     threats = threatRes.data ?? []
     lexarch = lexarchRes.data ?? []
 
-    if (sys.fria_opted_in) {
-      const [ctxRes, scenRes, depRes] = await Promise.all([
-        supabase.from('fria_context').select('*').eq('system_id', systemId).single(),
-        supabase.from('fria_scenarios').select('*').eq('system_id', systemId).order('created_at'),
-        supabase.from('fria_deployment').select('*').eq('system_id', systemId).single(),
-      ])
-      friaContext = ctxRes.data ?? null
-      friaScenarios = scenRes.data ?? []
-      friaDeployment = depRes.data ?? null
+    // Always query FRIA tables — fria_opted_in in the snapshot may be stale
+    const [ctxRes, scenRes, depRes, stakeholderRes] = await Promise.all([
+      supabase.from('fria_context').select('*').eq('system_id', systemId).maybeSingle(),
+      supabase.from('fria_scenarios').select('*').eq('system_id', systemId).order('scenario_number').order('created_at'),
+      supabase.from('fria_deployment').select('*').eq('system_id', systemId).maybeSingle(),
+      supabase.from('fria_stakeholders').select('*').eq('system_id', systemId).order('created_at'),
+    ])
+    friaContext = ctxRes.data ?? null
+    friaScenarios = scenRes.data ?? []
+    friaDeployment = depRes.data ?? null
+    friaStakeholders = stakeholderRes.data ?? []
+
+    const scenarioIds = (friaScenarios as Array<{ id: string }>).map(s => s.id)
+    if (scenarioIds.length > 0) {
+      const { data: mits } = await supabase
+        .from('fria_mitigations')
+        .select('*')
+        .in('scenario_id', scenarioIds)
+      friaMitigations = mits ?? []
     }
   }
 
@@ -102,6 +118,10 @@ export async function GET(
     friaScenarios: friaScenarios as any,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     friaDeployment: friaDeployment as any,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    friaStakeholders: friaStakeholders as any,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    friaMitigations: friaMitigations as any,
     generatedDate: `${generatedDate} (${versionLabel} · ${generatedTimestamp})`,
   })
 

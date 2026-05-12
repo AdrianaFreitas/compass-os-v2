@@ -20,6 +20,34 @@ export async function updateEvidenceFileUrl(id: string, file_url: string) {
   await supabase.from('evidence').update({ file_url, updated_at: new Date().toISOString() }).eq('id', id)
 }
 
+export async function removeEvidenceFile(id: string, fileKey: string) {
+  await supabase.storage.from('evidence-files').remove([fileKey])
+  await supabase.from('evidence').update({ file_url: null, updated_at: new Date().toISOString() }).eq('id', id)
+}
+
+export async function recordEvidenceFile(params: {
+  ai_system_id: string
+  control_id: string
+  file_key: string
+  file_name: string
+}) {
+  await supabase.from('evidence_files').insert({
+    ai_system_id: params.ai_system_id,
+    control_id: params.control_id,
+    file_key: params.file_key,
+    file_name: params.file_name,
+    uploaded_by: 'anon',
+  })
+}
+
+export async function getEvidenceSignedUrl(fileKey: string): Promise<string | null> {
+  const { data, error } = await supabase.storage
+    .from('evidence-files')
+    .createSignedUrl(fileKey, 3600)
+  if (error || !data) return null
+  return data.signedUrl
+}
+
 export async function recalculateSystemMaturity(systemId: string) {
   const { data: system } = await supabase
     .from('systems')

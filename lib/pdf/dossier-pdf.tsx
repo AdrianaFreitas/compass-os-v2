@@ -48,6 +48,8 @@ export interface PDFEvidence {
   last_tested: string | null
   owasp_ref: string | null
   thesis_ref: string | null
+  notes?: string | null
+  file_url?: string | null
 }
 
 export interface PDFThreat {
@@ -92,6 +94,21 @@ export interface PDFFRIADeployment {
   approval_date: string | null
 }
 
+export interface PDFFRIAStakeholder {
+  name: string | null
+  role: string | null
+  organisation?: string | null
+}
+
+export interface PDFFRIAMitigation {
+  scenario_id: string
+  mitigation_type: string | null
+  description: string | null
+  status: string | null
+  residual_risk: string | null
+  expected_effectiveness?: string | null
+}
+
 export interface DossierPDFData {
   system: PDFSystem
   evidence: PDFEvidence[]
@@ -100,6 +117,8 @@ export interface DossierPDFData {
   friaContext?: PDFFRIAContext | null
   friaScenarios?: PDFFRIAScenario[]
   friaDeployment?: PDFFRIADeployment | null
+  friaStakeholders?: PDFFRIAStakeholder[]
+  friaMitigations?: PDFFRIAMitigation[]
   generatedDate: string
 }
 
@@ -698,12 +717,14 @@ function DossierPDFDocument({
   friaContext,
   friaScenarios,
   friaDeployment,
+  friaStakeholders,
+  friaMitigations,
   generatedDate,
 }: DossierPDFData) {
   const classification = classifyRisk(system.purpose, system.sector)
   const layers = system.layers as Layer[]
 
-  const friaEnabled = system.fria_opted_in && friaDeployment
+  const friaEnabled = !!(friaContext || friaDeployment || (friaScenarios && friaScenarios.length > 0))
 
   return (
     <Document>
@@ -828,7 +849,7 @@ function DossierPDFDocument({
             {friaScenarios && friaScenarios.length > 0 && (
               <View>
                 <Text style={[s.muted, { marginBottom: 6, marginTop: 6, fontFamily: 'Helvetica-Bold', color: '#333333' }]}>
-                  Rights Assessment ({friaScenarios.length} scenarios)
+                  Rights Assessment ({friaScenarios.length} scenario{friaScenarios.length === 1 ? '' : 's'}{friaMitigations && friaMitigations.length > 0 ? ` · ${friaMitigations.length} mitigation${friaMitigations.length === 1 ? '' : 's'}` : ''})
                 </Text>
                 <View style={s.table}>
                   <View style={s.tableHeaderRow}>
@@ -866,6 +887,76 @@ function DossierPDFDocument({
                               </View>
                             )
                           })()}
+                        </View>
+                      </View>
+                    )
+                  })}
+                </View>
+
+                {/* Mitigations summary */}
+                {friaMitigations && friaMitigations.length > 0 && (
+                  <View style={{ marginTop: 8 }}>
+                    <Text style={[s.muted, { marginBottom: 4, fontFamily: 'Helvetica-Bold', color: '#333333' }]}>
+                      Mitigations
+                    </Text>
+                    <View style={s.table}>
+                      <View style={s.tableHeaderRow}>
+                        <View style={[s.tdLabel, { width: '20%' }]}><Text style={s.thText}>Type</Text></View>
+                        <View style={[s.tdLabel, { width: '40%' }]}><Text style={s.thText}>Description</Text></View>
+                        <View style={[s.tdLabel, { width: '20%' }]}><Text style={s.thText}>Status</Text></View>
+                        <View style={[s.tdValue, { width: '20%', borderRightWidth: 0 }]}><Text style={s.thText}>Residual risk</Text></View>
+                      </View>
+                      {friaMitigations.map((m, i) => {
+                        const isLast = i === friaMitigations!.length - 1
+                        const isAlt = i % 2 === 1
+                        return (
+                          <View key={i} style={isLast ? s.tableRowLast : isAlt ? s.tableRowAlt : s.tableRow} wrap={false}>
+                            <View style={[s.tdLabel, { width: '20%' }]}>
+                              <Text style={[s.tdText, { fontSize: 8 }]}>{m.mitigation_type ?? '—'}</Text>
+                            </View>
+                            <View style={[s.tdLabel, { width: '40%' }]}>
+                              <Text style={[s.tdText, { fontSize: 8 }]}>{m.description ?? '—'}</Text>
+                            </View>
+                            <View style={[s.tdLabel, { width: '20%' }]}>
+                              <Text style={[s.tdText, { fontSize: 8 }]}>{m.status ?? '—'}</Text>
+                            </View>
+                            <View style={[s.tdValue, { width: '20%' }]}>
+                              <Text style={[s.tdText, { fontSize: 8 }]}>{m.residual_risk ?? '—'}</Text>
+                            </View>
+                          </View>
+                        )
+                      })}
+                    </View>
+                  </View>
+                )}
+              </View>
+            )}
+
+            {/* Stakeholders */}
+            {friaStakeholders && friaStakeholders.length > 0 && (
+              <View style={{ marginTop: 8 }}>
+                <Text style={[s.muted, { marginBottom: 4, fontFamily: 'Helvetica-Bold', color: '#333333' }]}>
+                  Consulted Stakeholders ({friaStakeholders.length})
+                </Text>
+                <View style={s.table}>
+                  <View style={s.tableHeaderRow}>
+                    <View style={[s.tdLabel, { width: '35%' }]}><Text style={s.thText}>Name</Text></View>
+                    <View style={[s.tdLabel, { width: '30%' }]}><Text style={s.thText}>Role</Text></View>
+                    <View style={[s.tdValue, { width: '35%', borderRightWidth: 0 }]}><Text style={s.thText}>Organisation</Text></View>
+                  </View>
+                  {friaStakeholders.map((sh, i) => {
+                    const isLast = i === friaStakeholders!.length - 1
+                    const isAlt = i % 2 === 1
+                    return (
+                      <View key={i} style={isLast ? s.tableRowLast : isAlt ? s.tableRowAlt : s.tableRow} wrap={false}>
+                        <View style={[s.tdLabel, { width: '35%' }]}>
+                          <Text style={[s.tdText, { fontSize: 8 }]}>{sh.name ?? '—'}</Text>
+                        </View>
+                        <View style={[s.tdLabel, { width: '30%' }]}>
+                          <Text style={[s.tdText, { fontSize: 8 }]}>{sh.role ?? '—'}</Text>
+                        </View>
+                        <View style={[s.tdValue, { width: '35%' }]}>
+                          <Text style={[s.tdText, { fontSize: 8 }]}>{sh.organisation ?? '—'}</Text>
                         </View>
                       </View>
                     )
@@ -1039,6 +1130,14 @@ function DossierPDFDocument({
                         <View style={s.owaspBadge}>
                           <Text style={s.owaspBadgeText}>OWASP {item.owasp_ref}</Text>
                         </View>
+                      )}
+                      {item.notes && (
+                        <Text style={[s.evidenceRef, { color: '#444444' }]}>Notes: {item.notes}</Text>
+                      )}
+                      {item.file_url && (
+                        <Text style={[s.evidenceRef, { color: '#1a56db' }]}>
+                          [file] {item.file_url.split('/').pop()}
+                        </Text>
                       )}
                     </View>
                   </View>

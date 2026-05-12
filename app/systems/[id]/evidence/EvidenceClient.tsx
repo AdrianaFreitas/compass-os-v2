@@ -7,6 +7,8 @@ import {
   updateEvidenceDate,
   updateEvidenceNotes,
   updateEvidenceFileUrl,
+  recordEvidenceFile,
+  getEvidenceSignedUrl,
   recalculateSystemMaturity,
 } from '@/actions/evidence'
 import {
@@ -57,6 +59,7 @@ export default function EvidenceClient({ systemId, initialItems, layers }: Props
   const [items, setItems] = useState<EvidenceRow[]>(initialItems)
   const [openConstituent, setOpenConstituent] = useState<string | null>(ALL_CONSTITUENTS[0])
   const [saving, setSaving] = useState<Record<string, boolean>>({})
+  const [uploadErrors, setUploadErrors] = useState<Record<string, string>>({})
   const notesTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({})
 
   const activeLayers = ALL_LAYERS.filter(l => layers.includes(l))
@@ -92,15 +95,31 @@ export default function EvidenceClient({ systemId, initialItems, layers }: Props
 
   const handleFileUpload = useCallback(async (item: EvidenceRow, file: File) => {
     setSaving(s => ({ ...s, [item.id]: true }))
-    const path = `${systemId}/${item.control_id}/${Date.now()}-${file.name}`
-    const { error } = await supabase.storage.from('evidence-files').upload(path, file)
-    if (!error) {
-      const { data: urlData } = supabase.storage.from('evidence-files').getPublicUrl(path)
-      updateItem(item.id, { file_url: urlData.publicUrl })
-      await updateEvidenceFileUrl(item.id, urlData.publicUrl)
+    setUploadErrors(e => ({ ...e, [item.id]: '' }))
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
+    const path = `${systemId}/${item.control_id}/${safeName}`
+    const { error } = await supabase.storage
+      .from('evidence-files')
+      .upload(path, file, { upsert: true })
+    if (error) {
+      setUploadErrors(e => ({ ...e, [item.id]: error.message }))
+    } else {
+      updateItem(item.id, { file_url: path })
+      await updateEvidenceFileUrl(item.id, path)
+      await recordEvidenceFile({
+        ai_system_id: systemId,
+        control_id: item.control_id,
+        file_key: path,
+        file_name: file.name,
+      })
     }
     setSaving(s => ({ ...s, [item.id]: false }))
   }, [systemId])
+
+  const handleViewFile = useCallback(async (fileKey: string) => {
+    const url = await getEvidenceSignedUrl(fileKey)
+    if (url) window.open(url, '_blank', 'noopener,noreferrer')
+  }, [])
 
   const total = items.length
   const checked = items.filter(i => i.checked).length
@@ -298,16 +317,29 @@ export default function EvidenceClient({ systemId, initialItems, layers }: Props
 
                             {/* EoE file upload */}
                             {item.evidence_type === 'eoe' && (
-                              <div className="flex items-center gap-2 mb-2">
+                              <div className="flex items-center flex-wrap gap-2 mb-2">
                                 {item.file_url ? (
-                                  <a
-                                    href={item.file_url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-xs text-indigo-400 hover:text-indigo-300 underline underline-offset-2"
-                                  >
-                                    📎 View document
-                                  </a>
+                                  <>
+                                    <button
+                                      onClick={() => handleViewFile(item.file_url!)}
+                                      className="text-xs text-indigo-400 hover:text-indigo-300 underline underline-offset-2 text-left"
+                                    >
+                                      📎 {item.file_url.split('/').pop()}
+                                    </button>
+                                    <label className="cursor-pointer text-xs text-gray-600 hover:text-gray-400 transition-colors">
+                                      Replace
+                                      <input
+                                        type="file"
+                                        className="sr-only"
+                                        accept=".pdf,.docx,.doc,.xlsx,.pptx,.png,.jpg"
+                                        onChange={e => {
+                                          const file = e.target.files?.[0]
+                                          if (file) handleFileUpload(item, file)
+                                          e.currentTarget.value = ''
+                                        }}
+                                      />
+                                    </label>
+                                  </>
                                 ) : (
                                   <label className="cursor-pointer text-xs text-gray-500 hover:text-gray-300 transition-colors flex items-center gap-1">
                                     <span>📎 Upload document</span>
@@ -318,11 +350,15 @@ export default function EvidenceClient({ systemId, initialItems, layers }: Props
                                       onChange={e => {
                                         const file = e.target.files?.[0]
                                         if (file) handleFileUpload(item, file)
+                                        e.currentTarget.value = ''
                                       }}
                                     />
                                   </label>
                                 )}
                                 {saving[item.id] && <span className="text-xs text-gray-500 animate-pulse">uploading...</span>}
+                                {uploadErrors[item.id] && (
+                                  <span className="text-xs text-red-400">{uploadErrors[item.id]}</span>
+                                )}
                               </div>
                             )}
 

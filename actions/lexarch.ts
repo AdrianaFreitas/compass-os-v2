@@ -20,8 +20,12 @@ export interface LexArchResult {
 
 export async function compileArticle(articleText: string): Promise<LexArchResult> {
   const message = await client.messages.create({
-    model: 'claude-sonnet-4-5',
-    max_tokens: 1024,
+    // claude-sonnet-4-5 was retired on 2026-11-30; Sonnet 5.5 is its current successor.
+    model: 'claude-sonnet-5-5',
+    // Room for the model's thinking plus the JSON answer, so the JSON isn't cut off.
+    max_tokens: 16000,
+    // Low effort keeps this mapping task fast and cheap.
+    output_config: { effort: 'low' },
     messages: [
       {
         role: 'user',
@@ -58,8 +62,18 @@ Respond ONLY with valid JSON matching this exact structure:
     ]
   })
 
-  const content = message.content[0]
-  if (content.type !== 'text') {
+  if (message.stop_reason === 'refusal') {
+    throw new Error('Claude declined to map this article. Try rephrasing or shortening it.')
+  }
+  if (message.stop_reason === 'max_tokens') {
+    throw new Error('Claude response was cut off before finishing. Try again.')
+  }
+
+  // Newer models may return a thinking block before the text, so look for the text block.
+  const content = message.content.find(
+    (block): block is Anthropic.TextBlock => block.type === 'text'
+  )
+  if (!content) {
     throw new Error('Unexpected response type from Claude API')
   }
 

@@ -83,7 +83,7 @@ exactly where you left off. Tell Claude Code which step number you want to work 
 ```
 Name:        COMPASS OS — Proof of Concept
 Stack:       Next.js 14 (App Router) + TypeScript + Tailwind CSS + Supabase
-AI:          Anthropic Claude API (claude-sonnet-4-5) via server actions only
+AI:          Anthropic Claude API (claude-sonnet-5-5) via server actions only
 Hosting:     Vercel (free tier)
 Auth:        None for prototype — single user, no login required
 Repo name:   compass-os-poc
@@ -166,7 +166,7 @@ March 2026). Do not invent governance rules. Use the TypeScript constants in lib
 ## Stack
 - Next.js 14 App Router + TypeScript + Tailwind CSS
 - Supabase (Postgres) for persistence
-- Anthropic Claude API (claude-sonnet-4-5) for LexArch only — server actions only
+- Anthropic Claude API (claude-sonnet-5-5) for LexArch only — server actions only
 - Vercel deployment
 
 ## Critical rules
@@ -654,7 +654,7 @@ Respond ONLY with valid JSON. No preamble, no markdown fences.`;
 
 export async function compileArticle(articleText: string): Promise<LexArchResult> {
   const response = await client.messages.create({
-    model: 'claude-sonnet-4-5', max_tokens: 1024, system: SYSTEM_PROMPT,
+    model: 'claude-sonnet-5-5', max_tokens: 16000, output_config: { effort: 'low' }, system: SYSTEM_PROMPT,
     messages: [{ role: 'user', content: `Map this regulatory article to the COMPASS framework:
 
 ${articleText}
